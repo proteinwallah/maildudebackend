@@ -154,7 +154,7 @@ const botdesc = mainEncdecQRes.rows[0].botdesc;
 const orgname = mainEncdecQRes.rows[0].orgname;
 const is_openrouter = mainEncdecQRes.rows[0].is_openrouter;
 const agent_model = mainEncdecQRes.rows[0].agmodel;
-console.log(agent_model);
+//console.log(agent_model);
 //System prompt
 const systemPrompt = `You are ${botname}, the assistant for ${orgname}. ${botdesc}
 Tone: friendly, polite, brief. Reply in the customer's language.
@@ -201,7 +201,7 @@ async function web_search1({startUrl1,maxPages1 = 1}) {
 //browser in bg invisible
 //===Debug Logs====[!IMPORTANT FOR PHASES]
 console.log(`agent used websearch :: ${is_openrouter}`);
-console.log(`On ${host} Agent-${$botname} made by ${tblUName}${clToken} inserted parameters for request -${umsg} of ${orgname}:-`,startUrl1,maxPages1);
+console.log(`On ${host} Agent-${botname} made by ${tblUName}${clToken} inserted parameters for request -${umsg} of ${orgname}:-`,startUrl1,maxPages1);
 
 let browser1;
 try{
