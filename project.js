@@ -673,80 +673,80 @@ SITE CONTEXT
 ${context1}`;
 
             // Scraping function for agents shared
-            async function web_search1({ startUrl1, maxPages1 = 1 }) {
+            async function web_search11({ startUrl11, maxPages11 = 1 }) {
               console.log(`agent used websearch :: ${is_openrouter1}`);
               console.log(
                 `On ${host1} Agent-${botname1} made by ${tblUName1} inserted parameters for request -${umsg1} of ${orgname1}:-`,
-                startUrl1,
-                maxPages1
+                startUrl11,
+                maxPages11
               );
 
-              let browser1;
+              let browser11;
               try {
-                browser1 = await puppeteer.launch({
+                browser11 = await puppeteer.launch({
                   args: chromium.args,
                   defaultViewport: chromium.defaultViewport,
                   executablePath: await chromium.executablePath(),
                   headless: chromium.headless,
                 });
 
-                const queue1 = [startUrl1];
-                const visitedLinks1 = new Set();
-                const siteData1 = [];
-                const baseOrigin1 = new URL(startUrl1).origin;
+                const queue11 = [startUrl11];
+                const visitedLinks11 = new Set();
+                const siteData11 = [];
+                const baseOrigin11 = new URL(startUrl11).origin;
 
-                while (queue1.length > 0 && visitedLinks1.size < maxPages1) {
-                  const currentUrl1 = queue1.shift();
-                  if (visitedLinks1.has(currentUrl1)) continue;
-                  visitedLinks1.add(currentUrl1);
+                while (queue11.length > 0 && visitedLinks11.size < maxPages11) {
+                  const currentUrl11 = queue11.shift();
+                  if (visitedLinks11.has(currentUrl11)) continue;
+                  visitedLinks11.add(currentUrl11);
 
-                  const page1 = await browser1.newPage();
-                  page1.setDefaultNavigationTimeout(60000);
+                  const page11 = await browser11.newPage();
+                  page11.setDefaultNavigationTimeout(60000);
                   try {
-                    await page1.goto(currentUrl1, {
+                    await page11.goto(currentUrl11, {
                       waitUntil: 'domcontentloaded',
                       timeout: 30000,
                     });
 
-                    const title1 = await page1.title();
-                    const text1 = await page1.evaluate(() => document.body.innerText.trim());
+                    const title11 = await page11.title();
+                    const text11 = await page11.evaluate(() => document.body.innerText.trim());
 
-                    const internalLinks1 = await page1.evaluate((origin1) => {
+                    const internalLinks11 = await page11.evaluate((origin11) => {
                       return Array.from(document.querySelectorAll('a[href]'))
-                        .map((a1) => a1.href)
-                        .filter((href1) => href1.startsWith(origin1))
-                        .map((href1) => href1.split('#')[0]);
-                    }, baseOrigin1);
+                        .map((a11) => a11.href)
+                        .filter((href11) => href11.startsWith(origin11))
+                        .map((href11) => href11.split('#')[0]);
+                    }, baseOrigin11);
 
-                    siteData1.push({
-                      url: currentUrl1,
-                      title: title1,
-                      text: text1,
-                      content: text1.length,
-                      discoverLinks: internalLinks1,
-                      pages: internalLinks1.length,
+                    siteData11.push({
+                      url: currentUrl11,
+                      title: title11,
+                      text: text11,
+                      content: text11.length,
+                      discoverLinks: internalLinks11,
+                      pages: internalLinks11.length,
                     });
 
-                    for (const link1 of internalLinks1) {
-                      if (!visitedLinks1.has(link1) && !queue1.includes(link1)) {
-                        queue1.push(link1);
+                    for (const link11 of internalLinks11) {
+                      if (!visitedLinks11.has(link11) && !queue11.includes(link11)) {
+                        queue11.push(link11);
                       }
                     }
-                  } catch (err1) {
-                    return err1.message;
+                  } catch (err11) {
+                    return err11.message;
                   } finally {
-                    await page1.close();
+                    await page11.close();
                   }
                 }
 
                 return {
-                  title: siteData1[0].title,
-                  url: siteData1[0].url,
-                  content: siteData1[0].text,
-                  internalLinks: siteData1[0].discoverLinks,
+                  title: siteData11[0].title,
+                  url: siteData11[0].url,
+                  content: siteData11[0].text,
+                  internalLinks: siteData11[0].discoverLinks,
                 };
-              } catch (err1) {
-                return err1.message;
+              } catch (err11) {
+                return err11.message;
               }
             }
 
@@ -755,117 +755,117 @@ ${context1}`;
                 console.log(
                   `running Gemini-${botname1} for Request : ${umsg1}by:${uidentity1} On ${host1}${'by:' + tblUName1}${orgname1}`
                 );
-                const ai1 = new GoogleGenAI(dec_ai_key1);
+                const ai11 = new GoogleGenAI(dec_ai_key1);
 
-                const functionMap1 = {
-                  web_search1: web_search1,
+                const functionMap11 = {
+                  web_search11: web_search11,
                 };
 
-                const tools1 = [
+                const tools11 = [
                   {
                     functionDeclarations: [
                       {
-                        name: 'web_search1',
+                        name: 'web_search11',
                         description:
                           'Extracts content from a specific, fully-qualified web URL provided directly in the text. Do NOT use this for general internet queries or web searches without a direct link.',
                         parameters: {
                           type: Type.OBJECT,
                           properties: {
-                            startUrl1: {
+                            startUrl11: {
                               type: Type.STRING,
                               description: 'The complete HTTPS URL to scrape (e.g., https://example.com)',
                             },
-                            maxPages1: {
+                            maxPages11: {
                               type: Type.NUMBER,
                               description: 'Maximum pages to scrape. Default is 1.',
                             },
                           },
-                          required: ['startUrl1'],
+                          required: ['startUrl11'],
                         },
                       },
                     ],
                   },
                 ];
 
-                async function askGemini1(prompt1) {
-                  const REDIS_URL1 = dec_store_key1;
-                  const redisClient1 = createClient({ url: REDIS_URL1 });
+                async function askGemini11(prompt11) {
+                  const REDIS_URL11 = dec_store_key1;
+                  const redisClient11 = createClient({ url: REDIS_URL11 });
 
-                  redisClient1.on('error', (err) => console.error('Redis Error:', err));
-                  await redisClient1.connect();
+                  redisClient11.on('error', (err) => console.error('Redis Error:', err));
+                  await redisClient11.connect();
 
-                  const historyKey1 = `chat:history-${botname1}:${uidentity1}`;
+                  const historyKey11 = `chat:history-${botname1}:${uidentity1}`;
 
                   try {
-                    const rawHistory1 = await redisClient1.get(historyKey1);
-                    let history1 = rawHistory1 ? JSON.parse(rawHistory1) : [];
+                    const rawHistory11 = await redisClient11.get(historyKey11);
+                    let history11 = rawHistory11 ? JSON.parse(rawHistory11) : [];
 
-                    history1.push({ role: 'user', parts: [{ text: prompt1 }] });
+                    history11.push({ role: 'user', parts: [{ text: prompt11 }] });
 
-                    const response1 = await ai1.models.generateContent({
+                    const response11 = await ai11.models.generateContent({
                       model: agent_model1,
                       config: {
-                        tools: tools1,
+                        tools: tools11,
                         systemInstruction: [systemPrompt1],
                       },
-                      contents: history1,
+                      contents: history11,
                     });
 
-                    const call1 = response1.functionCalls?.[0];
-                    if (call1) {
-                      const { name, args } = call1;
+                    const call11 = response11.functionCalls?.[0];
+                    if (call11) {
+                      const { name, args } = call11;
                       console.log(
                         `Raw args for Gemini Agent ${botname1}+${host1}+${tblUName1} -> ${name} with parameters:`,
                         args,
                         `Request ${uidentity1} ::` + umsg1
                       );
 
-                      const functionResult1 = await functionMap1[name](args);
-                      history1.push({
+                      const functionResult11 = await functionMap11[name](args);
+                      history11.push({
                         role: 'user',
                         parts: [
                           {
                             functionResponse: {
                               name: name,
-                              response: functionResult1,
+                              response: functionResult11,
                             },
                           },
                         ],
                       });
 
-                      const finalResponse1 = await ai1.models.generateContent({
+                      const finalResponse11 = await ai11.models.generateContent({
                         model: agent_model1,
-                        contents: history1,
+                        contents: history11,
                       });
 
-                      history1.push(finalResponse1.candidates[0].content);
-                      const fbotAnswer1 = finalResponse1.text;
+                      history11.push(finalResponse11.candidates[0].content);
+                      const fbotAnswer11 = finalResponse11.text;
 
                       res.status(201).json({
-                        message: fbotAnswer1,
+                        message: fbotAnswer11,
                         type: 'bot',
                         botname: botname1,
                       });
                     } else {
-                      const botAnswer1 = response1.text;
+                      const botAnswer11 = response11.text;
 
                       res.status(201).json({
-                        message: botAnswer1,
+                        message: botAnswer11,
                         type: 'bot',
                         botname: botname1,
                         botdesc: botdesc1,
                       });
 
-                      history1.push(response1.candidates[0].content);
+                      history11.push(response11.candidates[0].content);
                     }
 
-                    await redisClient1.set(historyKey1, JSON.stringify(history1));
+                    await redisClient11.set(historyKey11, JSON.stringify(history11));
                   } finally {
-                    await redisClient1.disconnect();
+                    await redisClient11.disconnect();
                   }
                 }
 
-                askGemini1(umsg1);
+                askGemini11(umsg1);
                 break;
               }
 
@@ -873,63 +873,63 @@ ${context1}`;
                 console.log(
                   `running openRouter-${botname1} for Request : ${umsg1}by:${uidentity1} On ${host1}${'by:' + tblUName1}${orgname1}`
                 );
-                const openRouter1 = new OpenRouter({ apiKey: dec_ai_key1 });
+                const openRouter11 = new OpenRouter({ apiKey: dec_ai_key1 });
 
-                const sumTwoNumbers1 = tool({
-                  name: 'web_search1',
+                const sumTwoNumbers11 = tool({
+                  name: 'web_search11',
                   description:
                     'Extracts content from a specific, fully-qualified web URL provided directly in the text. Do NOT use this for general internet queries or web searches without a direct link.',
                   inputSchema: z.object({
-                    startUrl1: z
+                    startUrl11: z
                       .string()
                       .describe('The complete HTTPS URL to scrape (e.g., https://example.com)'),
-                    maxPages1: z.number().describe('Maximum pages to scrape. Default is 1.'),
+                    maxPages11: z.number().describe('Maximum pages to scrape. Default is 1.'),
                   }),
-                  execute: async ({ startUrl1, maxPages1 }) => {
+                  execute: async ({ startUrl11, maxPages11 }) => {
                     console.log(
                       `Raw Tool args for agent ${botname1}+${host1}+${tblUName1} ::`,
-                      startUrl1,
-                      maxPages1,
+                      startUrl11,
+                      maxPages11,
                       `Request Made by ${uidentity1}::-` + umsg1
                     );
-                    return await web_search1({ startUrl1, maxPages1 });
+                    return await web_search11({ startUrl11, maxPages11 });
                   },
                 });
 
-                async function main1() {
-                  const REDIS_URL1 = dec_store_key1;
-                  const redisClient2 = createClient({ url: REDIS_URL1 });
+                async function main11() {
+                  const REDIS_URL11 = dec_store_key1;
+                  const redisClient21 = createClient({ url: REDIS_URL11 });
 
-                  redisClient2.on('error', (err) => console.error('Redis Error:', err));
-                  await redisClient2.connect();
+                  redisClient21.on('error', (err) => console.error('Redis Error:', err));
+                  await redisClient21.connect();
 
-                  const historyKey2 = `chat-opnrtr:history-${botname1}:${uidentity1}`;
-                  const rawHistory2 = await redisClient2.get(historyKey2);
-                  let history2 = rawHistory2 ? JSON.parse(rawHistory2) : [];
+                  const historyKey21 = `chat-opnrtr:history-${botname1}:${uidentity1}`;
+                  const rawHistory21 = await redisClient21.get(historyKey21);
+                  let history21 = rawHistory21 ? JSON.parse(rawHistory21) : [];
 
-                  history2.push({ role: 'user', content: umsg1 });
+                  history21.push({ role: 'user', content: umsg1 });
 
-                  const result1 = callModel(openRouter1, {
+                  const result11 = callModel(openRouter11, {
                     model: agent_model1,
                     instructions: systemPrompt1,
-                    input: fromChatMessages(history2),
-                    tools: [sumTwoNumbers1],
+                    input: fromChatMessages(history21),
+                    tools: [sumTwoNumbers11],
                   });
 
-                  const reply1 = await result1.getText();
+                  const reply11 = await result11.getText();
 
                   res.status(201).json({
-                    message: reply1,
+                    message: reply11,
                     type: 'bot',
                     botname: botname1,
                     botdesc: botdesc1,
                   });
 
-                  history2.push({ role: 'assistant', content: reply1 });
-                  await redisClient2.set(historyKey2, JSON.stringify(history2));
+                  history21.push({ role: 'assistant', content: reply11 });
+                  await redisClient21.set(historyKey21, JSON.stringify(history21));
                 }
 
-                main1().catch((err) => {
+                main11().catch((err) => {
                   console.error(err);
                   res.status(201).json({
                     message: 'Error Occured with Open Router Ai.',
@@ -970,7 +970,6 @@ ${context1}`;
     });
   }
 });
-
 
 //Template-construction-endpoint=========
 app.post('/constructtmp',async(req,res)=>
