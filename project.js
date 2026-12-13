@@ -1475,7 +1475,7 @@ catch(err)
   //rn im getting this one
   res.status(500).json({
     message:'error occured in database', 
-// error:err,
+error:err,
     type:'error'
   })
 
