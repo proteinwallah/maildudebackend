@@ -17,7 +17,18 @@ const saltRounds = 12;
 //Json use
 app.use(express.json());
 //Secure
-app.use(cors()); 
+app.use(cors(
+  {
+  origin: ['https://maildude.vercel.app', 'http://localhost:3000'],  // your real frontend origin(s)
+  credentials: true
+}
+)); 
+
+//Cookies For Session Management
+app.use(require('cookie-parser')());   //near the top, before routes
+
+
+
 //Database Connection
 const pool = new Pool({
     connectionString:process.env.SUPABASEPOSTGRE,
@@ -29,15 +40,15 @@ const pool = new Pool({
 
 
 const rateLimiter = rateLimit({
- windowMs: 15 * 60 * 1000,   // 15 minutes
-  limit: 7,                   // 7 requests per IP per window (v8 name)
+ windowMs: 24*60*60*1000,   // 24 Hours Lockdown minutes
+  limit: 7,                   // 5 requests per IP per window (v8 name)
   standardHeaders: 'draft-8',
   legacyHeaders: false,
   ipv6Subnet: 56,
   handler: (req, res) => {
     res.status(429).json({
       
-      message: 'Too many requests. Please try again after 15 minutes.',
+      message: 'You have exceeded limit of request at a time for this task. Please try again after 24 Hours.',
       type:'error'
     });
   },
@@ -72,7 +83,11 @@ async function sendEmail(email,template) {
 app.post('/register',rateLimiter,async (req,res)=>
 {
 const {email,pwd}=req.body;
-const uuid = crypto.randomBytes(2).toString('hex');
+//Plain session id
+const uuid = crypto.randomBytes(32).toString('hex');
+const hashedUuid = crypto.createHash('sha256').update(uuid).digest('hex');
+
+
 const cl_token = crypto.randomBytes(5).toString('hex'); 
 try{
 const emailCheck = 'select exists (select name from tbl_users where name = $1)';
@@ -89,6 +104,7 @@ res.status(201).json({
 }
 
 else{
+  res.cookie('sid',uuid,{ httpOnly: true, secure: false, sameSite: 'lax', maxAge: 24*60*60*1000 });
 let otp = Math.floor(1000 +Math.random() * 9000);
 let otp_enc = cryptr.encrypt(otp.toString());
 
@@ -97,7 +113,7 @@ bcrypt.hash(pwd,saltRounds,async function(err,hash)
 
 try{
 const query = 'insert into tbl_users (name,pwd_enc,otp,uuid,cltoken) values($1,$2,$3,$4,$5)';
-const result = await pool.query(query,[email,hash,otp_enc,uuid,cl_token]);
+const result = await pool.query(query,[email,hash,otp_enc,hashedUuid,cl_token]);
 let template = `
      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
     <tr>
@@ -192,15 +208,35 @@ catch(err)
 //-----------------------------------------------------
 
 //Otp verification--------------------------------------------------------
+
 app.post('/otpver',async (req,res)=>
 {
-const {uotp,uuid} = req.body;
+const {
+uotp,
+//uuid,
+  } = req.body;
+
+
+  const cookieUuid = req.cookies.sid;
+//console.log(cookieUuid);
+
+if(!cookieUuid)
+{
+return  res.status(201).json({
+   message:'Login Required',
+   type:'error'
+  })
+  
+}
+
+//Hash for Sent cookie 
+ const hashSntUuid = crypto.createHash('sha256').update(cookieUuid).digest('hex');
 
 //get the otp from db first 
 try{
 
 const otpQuery = 'select otp from tbl_users where uuid = $1';
-const otpResult = await pool.query(otpQuery,[uuid]);
+const otpResult = await pool.query(otpQuery,[hashSntUuid]);
 const stored_otp = otpResult.rows[0].otp;
 
 if(parseInt(uotp) == parseInt(cryptr.decrypt(stored_otp)))
@@ -209,7 +245,7 @@ if(parseInt(uotp) == parseInt(cryptr.decrypt(stored_otp)))
 
 try{
 const verFlag = 'update tbl_users set is_ver = 1 where uuid = $1';
-const verResult = await pool.query(verFlag,[uuid]);
+const verResult = await pool.query(verFlag,[hashSntUuid]);
 //const verStatus = verResult.rows[0];
 
 res.status(201).json({
@@ -355,11 +391,13 @@ catch(err)
 //-------------------------------------------------------------------------
 
 //Login----------------------------------------------------------------
-app.post('/login',async(req,res)=>
+app.post('/login',rateLimiter,async(req,res)=>
 {
 const {uemail,upwd} = req.body;
 
+
 try{
+
 const userExist = 'select name,pwd_enc,is_ver,uuid from tbl_users where name=$1';
 const userExistRes =await pool.query(userExist,[uemail]);
 //=======================check user email exist or not
@@ -368,26 +406,100 @@ if(userExistRes.rows.length > 0){
 const userEncpwd = userExistRes.rows[0].pwd_enc; //hashed Pwd
 const isVer = userExistRes.rows[0].is_ver;//verification flag
 
-bcrypt.compare(upwd,userEncpwd,function(err,result){
+bcrypt.compare(upwd,userEncpwd,async function(err,result){
+
+const uuid1 = crypto.randomBytes(32).toString('hex');
+const hashedUuid1 = crypto.createHash('sha256').update(uuid1).digest('hex');
+
 
 if(result == true && isVer == 1)
 {
+//Update the stored hash and the cookie to everytime
+try {
+  const resultUpdHash = await pool.query(
+    'update tbl_users set uuid = $1 where name = $2',
+    [hashedUuid1, uemail]
+  );
+//console.log(hashedUuid1,uemail)
 
+  if (resultUpdHash.rowCount > 0) {
+    // update successful
+ //   return res.json({ ok: true });
+//set 
+
+  res.cookie('sid', uuid1, { httpOnly: true, secure: false, sameSite: 'lax', maxAge: 24*60*60*1000 });
 res.status(201).json({
   message:'Login sucessfull',
-  token:userExistRes.rows[0].uuid,
+  //token:userExistRes.rows[0].uuid,
   type:'success'
 });
 
+
+  } else {
+    // query ran fine, but no records for the email
+    res.status(201).json({
+  message:'Authentication faild no such email exists',
+  //token:userExistRes.rows[0].uuid,
+  type:'error'
+});
+
+  }
+} catch (err) {
+  //console.error(err);
+  res.status(500).json({
+  message:'Authentication Error occured while',
+  //token:userExistRes.rows[0].uuid,
+  type:'error'
+});
 }
+
+}
+
+
 else if(result == true && isVer == 0)
 {
-  res.status(201).json({
-  message:'Login sucessfull',
-   token:userExistRes.rows[0].uuid,
+
+  //Update the stored hash and the cookie to everytime
+try {
+  const resultUpdHash1 = await pool.query(
+    'update tbl_users set uuid = $1 where name = $2',
+    [hashedUuid1, uemail]
+  );
+
+  //console.log(hashedUuid1,uemail);
+
+  if (resultUpdHash1.rowCount > 0) {
+    // update successful
+ //   return res.json({ ok: true });
+//set 
+
+  res.cookie('sid', uuid1, { httpOnly: true, secure: false, sameSite: 'lax', maxAge: 24*60*60*1000 });
+ res.status(201).json({
+ message:'Login sucessfull',
+   //token:userExistRes.rows[0].uuid,
   reotp:true,
-  type:'success'
+ type:'success'
 });
+
+  } else {
+    // query ran fine, but no records for the email
+    res.status(201).json({
+  message:'Authentication faild no such email exists',
+  //token:userExistRes.rows[0].uuid,
+  type:'error'
+});
+
+  }
+} catch (err) {
+  //console.error(err);
+  res.status(500).json({
+  message:'Authentication Error occured while verifying connection',
+  //token:userExistRes.rows[0].uuid,
+  type:'error'
+});
+}
+
+
 }
 
 
@@ -432,7 +544,7 @@ const {uemail} = req.body;
 const u_token = crypto.randomBytes(6).toString('hex');
 //Add An hour to the same date in milisseconds
 const link_exp = Date.now() + 60 * 60 * 1000;
-const reset_link = `https://maildude.vercel.app:3000?token=${u_token}&fpwd=true`;
+const reset_link = `https://maildude.vercel.app?token=${u_token}&fpwd=true`;
 const u_tk_hash = crypto.createHash('sha256').update(u_token).digest('hex');
 
 try{

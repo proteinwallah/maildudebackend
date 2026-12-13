@@ -5,6 +5,7 @@ const { Pool } = require('pg');
 //const Bcrypt = require('bcryptjs'); // pwd hashing
 const Cryptr = require('cryptr'); // Encryption of one time pwds
 const cryptr = new Cryptr(process.env.MASTER_KEY_API);
+const crypto = require('crypto');//easy Hashing for cookies.
 const nodemailer = require('nodemailer');
 //const Cryptor = require('crypto');
 const cors = require('cors');
@@ -18,11 +19,16 @@ const saltRounds = 12;
 const { OpenRouter } = require('@openrouter/sdk');
 const { callModel, tool ,fromChatMessages } = require('@openrouter/agent');
 const { z } = require('zod');
+const { type } = require('os');
 
 // Secure
-app.use(cors());
+app.use(cors({
+  origin: ['http://localhost:3000', 'https://maildude.vercel.app'],
+  credentials: true
+}));
 
-
+//Secure Cookie usage 
+app.use(require('cookie-parser')());   //top, before routes
 
 // Database Connection
 const pool = new Pool({
@@ -37,12 +43,12 @@ app.use(express.json());
 
 const rateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  limit: 7,                 // 7 requests per IP per window
+  limit: 5,                 // 7 requests per IP per window
   standardHeaders: 'draft-8',
   legacyHeaders: false,
   ipv6Subnet: 56,
   handler: (req, res) => {
-    res.status(429).json({
+    res.status(201).json({
       message: 'Too many requests. Please try again after 15 minutes.',
       type: 'error'
     });
@@ -94,7 +100,7 @@ function normalizeUrl(rawUrl) {
 
 
 //Main Agent api 
-app.post('/callagent',async (req,res)=>
+app.post('/callagent',rateLimiter,async (req,res)=>
 {
   
 const {umsg,uidentity,clToken} = req.body;
@@ -589,13 +595,14 @@ catch(err)
 
 
 // Agentic Playground API
-app.post('/callagentPlayground', async (req, res) => {
-  const { umsg1, uidentity1, uuid1, bname1 } = req.body;
+app.post('/callagentPlayground',rateLimiter, async (req, res) => {
+  const { umsg1, uidentity1, bname1 } = req.body;
 
   const host1 = req.headers.origin;
-  if (!uuid1 || !host1 || !uidentity1) {
+  const uuidCookie4 = req.cookies.sid;
+  if (!host1 || !uidentity1 || !uuidCookie4) {
     res.status(201).json({
-      message: 'host or identity string was remained incomplete',
+      message: 'Invalid Authority',
       type: 'error',
     });
     return;
@@ -603,8 +610,9 @@ app.post('/callagentPlayground', async (req, res) => {
 
   // AGENT_UNAME_BLOCK ========================================================
   try {
+    const hashUuid4 = crypto.createHash('sha256').update(uuidCookie4).digest('hex');
     const fetUnameq1 = 'select name from tbl_users where uuid = $1';
-    const fetUnameqRes1 = await pool.query(fetUnameq1, [uuid1]);
+    const fetUnameqRes1 = await pool.query(fetUnameq1, [hashUuid4]);
 
     if (fetUnameqRes1.rowCount > 0) {
       const tblUName1 = fetUnameqRes1.rows[0].name
@@ -945,6 +953,14 @@ ${context1}`;
                 break;
             }
           }
+
+else{
+  res.status(201).json({
+    message:'Unauthorized host',
+    type:'error'
+  })
+}
+
         } else {
           res.status(201).json({
             message: 'Cannot Resonate with inavlid host',
@@ -1077,7 +1093,19 @@ app.post('/setupContext',async (req,res) =>
 {
 
 
-  const {url,uuid,botname} = req.body;
+  const {url,botname} = req.body;
+
+const uuidCookie3 = req.cookies.sid;
+
+
+if(!uuidCookie3)
+{
+  return res.status(201).json({
+    message:'Login Required',
+    type:'error',
+  })
+}
+
 const cleanUrl = normalizeUrl(url);
 //site crawwl 
 async function CrawlSite(startUrl,maxPages) {
@@ -1176,8 +1204,10 @@ if (siteData.length === 0) {
 
 //DB_AREA_AFTER_SCRAPE=========================================
 try{
+
+const  hashUuid3= crypto.createHash('sha256').update(uuidCookie3).digest('hex');
 const uNamequery = 'select name from tbl_users where uuid = $1';
-const uNamequeryRes = await pool.query(uNamequery,[uuid]);
+const uNamequeryRes = await pool.query(uNamequery,[hashUuid3]);
 
 if(uNamequeryRes.rowCount > 0)
 {
@@ -1276,11 +1306,19 @@ res.status(500).json({
 
 //setup Project
 app.post('/setupProject', async (req, res) => {
-  const { uuid, storeKey, aiKey, host, botName, botDesc, OrgName,isOpnRt,agmodel } = req.body;
+  const {storeKey, aiKey, host, botName, botDesc, OrgName,isOpnRt,agmodel } = req.body;
 
 const enc_storeKey = cryptr.encrypt(storeKey.toString());
 const enc_aiKey = cryptr.encrypt(aiKey.toString());
+const uuidCookie2 = req.cookies.sid;
 
+if(!uuidCookie2)
+{
+  return res.status(201).json({
+    message:'Login Required',
+    type:'error'
+  })
+}
 //if(uuid === "" || storeKey === "" || aiKey === "" || host ==="" || botName === "" || botDesc === "" || OrgName === "")
 //{
 
@@ -1295,12 +1333,12 @@ const enc_aiKey = cryptr.encrypt(aiKey.toString());
   try {
 
 
-
+const hashUuid2 = crypto.createHash('sha256').update(uuidCookie2).digest('hex');
 
     const fetchuserName = 'SELECT name FROM tbl_users WHERE uuid = $1';
     
     // Fixed: pool.query instead of invalid pool.await
-    const fetchuserNameRes = await pool.query(fetchuserName, [uuid]);
+    const fetchuserNameRes = await pool.query(fetchuserName, [hashUuid2]);
 
     if (fetchuserNameRes.rows.length > 0) {
       
@@ -1344,7 +1382,7 @@ if(setupQueryRes.command === 'CREATE')
 try{
  //console.log(userName)
 const insertProjectquery = `insert into "${userName}" (uuid,aikey,storekey,botname,botdesc,orgname,host,is_openrouter,agmodel) values($1,$2,$3,$4,$5,$6,$7,$8,$9)`;
-const insertProjectqueryRes = await pool.query(insertProjectquery,[uuid,enc_aiKey,enc_storeKey,botName,botDesc,OrgName,host,isOpnRt,agmodel]);
+const insertProjectqueryRes = await pool.query(insertProjectquery,[hashUuid2,enc_aiKey,enc_storeKey,botName,botDesc,OrgName,host,isOpnRt,agmodel]);
 
 if(insertProjectqueryRes.rowCount === 1)
 {
@@ -1369,7 +1407,7 @@ catch(err)
   res.status(500).json({
     message:'error occured in database',
     type:'error',
-   //error:err
+  // error:err
     
   })
 }
@@ -1411,7 +1449,7 @@ try{
 
 const insertProjectquery1 = `insert into "${userName}" (uuid, aikey, storekey, botname, botdesc, orgname,host,is_openRouter,agmodel) 
   values ($1, $2, $3, $4, $5, $6, $7,$8,$9)`;
-const insertProjectqueryRes1 = await pool.query(insertProjectquery1,[uuid,enc_aiKey,enc_storeKey,botName,botDesc,OrgName,host,isOpnRt,agmodel]);
+const insertProjectqueryRes1 = await pool.query(insertProjectquery1,[hashUuid2,enc_aiKey,enc_storeKey,botName,botDesc,OrgName,host,isOpnRt,agmodel]);
 
 
 if(insertProjectqueryRes1.rowCount === 1)
@@ -1437,7 +1475,7 @@ catch(err)
   //rn im getting this one
   res.status(500).json({
     message:'error occured in database', 
- //error:err,
+// error:err,
     type:'error'
   })
 
@@ -1502,29 +1540,32 @@ else{
 
 //setup Project
 app.post('/getProject', async (req, res) => {
-  const { uuid } = req.body;
+  //const { uuid } = req.body;
+const uuidCookie1 = req.cookies.sid;
+//console.log(uuidCookie1);
 
 
-if(uuid === "" )
+if(!uuidCookie1)
 {
 
-res.status(201).json({
-message:'Necessary feilds were found incomplete',
+return res.status(201).json({
+message:'Login Required',
 type:'error'
 
 });
 
 }
 
+
   try {
 
 
 
-
+const hashUuid1 = crypto.createHash('sha256').update(uuidCookie1).digest('hex');
     const fetchuserName5 = 'SELECT name FROM tbl_users WHERE uuid = $1';
     
     // Fixed: pool.query instead of invalid pool.await
-    const fetchuserNameRes5 = await pool.query(fetchuserName5, [uuid]);
+    const fetchuserNameRes5 = await pool.query(fetchuserName5, [hashUuid1]);
 
     if (fetchuserNameRes5.rows.length > 0) {
       
@@ -1598,7 +1639,7 @@ type:'error'
     }
   } 
   catch (err) {
-   // console.error('Error setting up project:', err);
+   console.error('Error setting up project:', err);
 
 
     res.status(500).json({
