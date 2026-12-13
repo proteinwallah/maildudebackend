@@ -28,7 +28,7 @@ app.use(cors(
 app.use(require('cookie-parser')());   //near the top, before routes
 
 //Cookie Options /settings
-const isProd = process.env.NODE_ENV === 'production';
+
 
 const cookieOpts = {
   httpOnly: true,
