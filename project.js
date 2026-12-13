@@ -1363,7 +1363,7 @@ try{
   aiKey text null,
   storeKey text null,
   botName varchar(250) null,
-  botDesc varchar(250) null,
+  botDesc varchar(950) null,
   orgName varchar(250) null,
   host varchar(250) null,
   context text null,
@@ -1475,12 +1475,12 @@ catch(err)
   //rn im getting this one
   res.status(500).json({
     message:'error occured in database', 
-error:{
-  error:err.message,
-  column:err.column,
-  table:err.table,
-  
-},
+//error:{
+//  error:err.message,
+//  column:err.column,
+//  table:err.table,
+
+//},
     type:'error'
   })
 
