@@ -21,7 +21,20 @@ const { callModel, tool ,fromChatMessages } = require('@openrouter/agent');
 const { z } = require('zod');
 const { type } = require('os');
 
-// Secure
+//For widgets
+app.set('trust proxy', 1);
+
+const widgetCors = cors({
+  origin: '*',
+  methods: ['POST', 'OPTIONS'],
+  allowedHeaders: ['Content-Type'],
+});
+
+app.use(['/callagent','/constructtmp'], widgetCors);
+
+
+
+// Secure Conenctions for internal api
 app.use(cors({
   origin: ['http://localhost:3000', 'https://maildude.vercel.app'],
   credentials: true
