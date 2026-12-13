@@ -27,6 +27,17 @@ app.use(cors(
 //Cookies For Session Management
 app.use(require('cookie-parser')());   //near the top, before routes
 
+//Cookie Options /settings
+const isProd = process.env.NODE_ENV === 'production';
+
+const cookieOpts = {
+  httpOnly: true,
+  secure: true,
+  sameSite:'none',
+  maxAge: 24 * 60 * 60 * 1000
+};
+
+
 
 
 //Database Connection
@@ -104,7 +115,7 @@ res.status(201).json({
 }
 
 else{
-  res.cookie('sid',uuid,{ httpOnly: true, secure: false, sameSite: 'lax', maxAge: 24*60*60*1000 });
+  res.cookie('sid',uuid,cookieOpts);
 let otp = Math.floor(1000 +Math.random() * 9000);
 let otp_enc = cryptr.encrypt(otp.toString());
 
@@ -427,7 +438,7 @@ try {
  //   return res.json({ ok: true });
 //set 
 
-  res.cookie('sid', uuid1, { httpOnly: true, secure: false, sameSite: 'lax', maxAge: 24*60*60*1000 });
+  res.cookie('sid', uuid1,cookieOpts);
 res.status(201).json({
   message:'Login sucessfull',
   //token:userExistRes.rows[0].uuid,
@@ -473,7 +484,7 @@ try {
  //   return res.json({ ok: true });
 //set 
 
-  res.cookie('sid', uuid1, { httpOnly: true, secure: false, sameSite: 'lax', maxAge: 24*60*60*1000 });
+  res.cookie('sid', uuid1, cookieOpts);
  res.status(201).json({
  message:'Login sucessfull',
    //token:userExistRes.rows[0].uuid,
