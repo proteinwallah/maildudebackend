@@ -69,14 +69,6 @@ const rateLimiter = rateLimit({
 });
 
 
-//Debugging session Error handler
-app.use((req, res, next) => {
-  res.on('finish', () => console.log(req.method, req.originalUrl, '->', res.statusCode));
-  next();
-});
-
-process.on('unhandledRejection', (e) => console.error('UNHANDLED REJECTION:', e));
-process.on('uncaughtException', (e) => console.error('UNCAUGHT EXCEPTION:', e));
 
 
 
@@ -309,8 +301,12 @@ catch(err1)
 return err1.message
 }
 finally{
-  //close individual tab to preserve ram
-  await page1.close()
+  //close browser 
+  if(browser1)
+  {
+    await browser.close();
+  }
+  //await page1.close()
 }
 
 //res.status(201).json({
@@ -770,7 +766,11 @@ ${context1}`;
                   } catch (err11) {
                     return err11.message;
                   } finally {
-                    await page11.close();
+                 //close the browser instead of closing page  await page11.close();
+                 if(browser11)
+                 {
+                 await browser11.close();
+                 }
                   }
                 }
 
@@ -781,7 +781,7 @@ ${context1}`;
                   internalLinks: siteData11[0].discoverLinks,
                 };
               } catch (err11) {
-                console.log(err11)
+                
                 return err11.message;
                 
               }
@@ -1722,17 +1722,6 @@ app.get('/getgemmodels', async (req, res) => {
 });
 
 
-
-
-app.use((err, req, res, next) => {
-  console.error('--- ERROR HANDLER ---');
-  console.error('route:', req.method, req.originalUrl);
-  console.error('message:', err.message);
-  console.error('stack:', err.stack);
-  if (err.response) console.error('upstream:', err.response.status, JSON.stringify(err.response.data));
-  if (res.headersSent) return next(err);
-  res.status(500).json({ message: 'Something went wrong', type: 'error' });
-});
 
 
 
