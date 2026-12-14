@@ -310,7 +310,7 @@ finally{
   //close browser 
   if(browser1)
   {
-    await browser.close();
+    await browser1.close();
   }
   //await page1.close()
 }
