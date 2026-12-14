@@ -71,7 +71,13 @@ const rateLimiter = rateLimit({
 
 
 
+app.use((req, res, next) => {
+  res.on('finish', () => console.log(req.method, req.originalUrl, '->', res.statusCode));
+  next();
+});
 
+process.on('unhandledRejection', (e) => console.error('UNHANDLED REJECTION:', e));
+process.on('uncaughtException', (e) => console.error('UNCAUGHT EXCEPTION:', e));
 
 
 // Node mailer email sending
@@ -1722,7 +1728,15 @@ app.get('/getgemmodels', async (req, res) => {
 });
 
 
-
+app.use((err, req, res, next) => {
+  console.error('--- ERROR HANDLER ---');
+  console.error('route:', req.method, req.originalUrl);
+  console.error('message:', err.message);
+  console.error('stack:', err.stack);
+  if (err.response) console.error('upstream:', err.response.status, JSON.stringify(err.response.data));
+  if (res.headersSent) return next(err);
+  res.status(500).json({ message: 'Something went wrong', type: 'error' });
+});
 
 
 app.listen(4000, () => {
