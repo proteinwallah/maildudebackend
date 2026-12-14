@@ -55,14 +55,14 @@ const pool = new Pool({
 app.use(express.json());
 
 const rateLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  limit: 5,                 // 7 requests per IP per window
+  windowMs: 1 * 60 * 1000, // 15 minutes
+  limit: 20,                 // 7 requests per IP per window
   standardHeaders: 'draft-8',
   legacyHeaders: false,
   ipv6Subnet: 56,
   handler: (req, res) => {
     res.status(201).json({
-      message: 'Too many requests. Please try again after 15 minutes.',
+      message: 'Too many requests. Please try again after 1 minute.',
       type: 'error'
     });
   },
