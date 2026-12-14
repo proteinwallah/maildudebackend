@@ -767,7 +767,9 @@ ${context1}`;
                   internalLinks: siteData11[0].discoverLinks,
                 };
               } catch (err11) {
+                console.log(err11)
                 return err11.message;
+                
               }
             }
 
