@@ -1030,6 +1030,7 @@ else{
         res.status(500).json({
           message: 'An Error occured while resonating with host',
           type: 'error',
+          error: err,
         });
       }
 
