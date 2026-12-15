@@ -16,6 +16,10 @@ const saltRounds = 12;
 
 //Json use
 app.use(express.json());
+
+
+app.set('trust proxy', 1);
+
 //Secure
 app.use(cors(
   {
