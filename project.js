@@ -185,7 +185,19 @@ const botdesc = mainEncdecQRes.rows[0].botdesc;
 const orgname = mainEncdecQRes.rows[0].orgname;
 const is_openrouter = mainEncdecQRes.rows[0].is_openrouter;
 const agent_model = mainEncdecQRes.rows[0].agmodel;
+const leagacy_flag = mainEncdecQRes.rows[0].is_leagacy;
 //console.log(agent_model);
+let scraperWaitMethod = 'networkidle2';
+if(leagacy_flag == 1)
+{
+scraperWaitMethod = 'domcontentloaded'
+}
+else{
+scraperWaitMethod = 'networkidle2';
+}
+
+console.log(scraperWaitMethod);
+
 //System prompt
 const systemPrompt = `You are ${botname}, the assistant for ${orgname}. ${botdesc}
 Tone: friendly, polite, brief. Reply in the customer's language.
@@ -265,7 +277,7 @@ visitedLinks1.add(currentUrl1);
 const page1 = await browser1.newPage();
 page1.setDefaultNavigationTimeout(60000)
 try{
-await page1.goto(currentUrl1,{waitUntil:'networkidle2',timeout:30000});
+await page1.goto(currentUrl1,{waitUntil:scraperWaitMethod,timeout:30000});
 
 const title1 = await page1.title();
 
@@ -669,7 +681,18 @@ app.post('/callagentPlayground',rateLimiter, async (req, res) => {
             const orgname1 = mainEncdecQRes1.rows[0].orgname;
             const is_openrouter1 = mainEncdecQRes1.rows[0].is_openrouter;
             const agent_model1 = mainEncdecQRes1.rows[0].agmodel;
+            const leagacy_flag1   = mainEncdecQRes.rows[0].is_leagacy;
 
+let scraperWaitMethod1 = 'networkidle2';
+if(leagacy_flag1 == 1)
+{
+scraperWaitMethod1 = 'domcontentloaded'
+}
+else{
+scraperWaitMethod1 = 'networkidle2';
+}
+
+console.log(scraperWaitMethod1);
             const systemPrompt1 = `You are ${botname1}, the assistant for ${orgname1}. ${botdesc1}
 Tone: friendly, polite, brief. Reply in the customer's language.
 
@@ -741,7 +764,7 @@ ${context1}`;
                   page11.setDefaultNavigationTimeout(60000);
                   try {
                     await page11.goto(currentUrl11, {
-                      waitUntil: 'networkidle2',
+                      waitUntil: scraperWaitMethod1,
                       timeout: 30000,
                     });
 
@@ -1341,7 +1364,7 @@ res.status(500).json({
 
 //setup Project
 app.post('/setupProject', async (req, res) => {
-  const {storeKey, aiKey, host, botName, botDesc, OrgName,isOpnRt,agmodel } = req.body;
+  const {storeKey, aiKey, host, botName, botDesc, OrgName,isOpnRt,agmodel,islegacy } = req.body;
 
 const enc_storeKey = cryptr.encrypt(storeKey.toString());
 const enc_aiKey = cryptr.encrypt(aiKey.toString());
@@ -1404,7 +1427,7 @@ try{
   context text null,
   is_openrouter integer not null default 0,
   agmodel varchar(250) null
-  
+  is_leagacy integer not null default 0,
 )`
 
  const setupQueryRes = await pool.query(setupQuery);
@@ -1416,8 +1439,8 @@ if(setupQueryRes.command === 'CREATE')
 //Insert After Sucessfull table creation with username
 try{
  //console.log(userName)
-const insertProjectquery = `insert into "${userName}" (uuid,aikey,storekey,botname,botdesc,orgname,host,is_openrouter,agmodel) values($1,$2,$3,$4,$5,$6,$7,$8,$9)`;
-const insertProjectqueryRes = await pool.query(insertProjectquery,[hashUuid2,enc_aiKey,enc_storeKey,botName,botDesc,OrgName,host,isOpnRt,agmodel]);
+const insertProjectquery = `insert into "${userName}" (uuid,aikey,storekey,botname,botdesc,orgname,host,is_openrouter,agmodel,is_leagacy) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`;
+const insertProjectqueryRes = await pool.query(insertProjectquery,[hashUuid2,enc_aiKey,enc_storeKey,botName,botDesc,OrgName,host,isOpnRt,agmodel,islegacy]);
 
 if(insertProjectqueryRes.rowCount === 1)
 {
@@ -1482,9 +1505,9 @@ else{
 
 try{
 
-const insertProjectquery1 = `insert into "${userName}" (uuid, aikey, storekey, botname, botdesc, orgname,host,is_openRouter,agmodel) 
-  values ($1, $2, $3, $4, $5, $6, $7,$8,$9)`;
-const insertProjectqueryRes1 = await pool.query(insertProjectquery1,[hashUuid2,enc_aiKey,enc_storeKey,botName,botDesc,OrgName,host,isOpnRt,agmodel]);
+const insertProjectquery1 = `insert into "${userName}" (uuid, aikey, storekey, botname, botdesc, orgname,host,is_openRouter,agmodel,is_leagacy) 
+  values ($1, $2, $3, $4, $5, $6, $7,$8,$9,$10)`;
+const insertProjectqueryRes1 = await pool.query(insertProjectquery1,[hashUuid2,enc_aiKey,enc_storeKey,botName,botDesc,OrgName,host,isOpnRt,agmodel,islegacy]);
 
 
 if(insertProjectqueryRes1.rowCount === 1)
