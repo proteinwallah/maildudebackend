@@ -265,7 +265,7 @@ visitedLinks1.add(currentUrl1);
 const page1 = await browser1.newPage();
 page1.setDefaultNavigationTimeout(60000)
 try{
-await page1.goto(currentUrl1,{waitUntil:'domcontentloaded',timeout:30000});
+await page1.goto(currentUrl1,{waitUntil:'networkidle2',timeout:30000});
 
 const title1 = await page1.title();
 
@@ -741,7 +741,7 @@ ${context1}`;
                   page11.setDefaultNavigationTimeout(60000);
                   try {
                     await page11.goto(currentUrl11, {
-                      waitUntil: 'domcontentloaded',
+                      waitUntil: 'networkidle2',
                       timeout: 30000,
                     });
 
