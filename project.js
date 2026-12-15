@@ -168,7 +168,7 @@ const tblUName = fetUnameqRes.rows[0].name.replace("@gmail", "")
 
 
 try{
-const mainEncdecQ = `select botname,botdesc,host,aikey,storekey,orgname,context,is_openrouter,agmodel from ${tblUName} where host = $1`;
+const mainEncdecQ = `select botname,botdesc,host,aikey,storekey,orgname,context,is_openrouter,agmodel,is_leagacy from ${tblUName} where host = $1`;
 const mainEncdecQRes = await pool.query(mainEncdecQ,[host]);
 
 if(mainEncdecQRes.rowCount > 0)
@@ -660,7 +660,7 @@ app.post('/callagentPlayground',rateLimiter, async (req, res) => {
 
       // AGENT=UNIQUE_HOST AND DEC_AI DEC_STORE BLOCK =============================
       try {
-        const mainEncdecQ1 = `select botname,botdesc,host,aikey,storekey,orgname,context,is_openrouter,agmodel from ${tblUName1} where botname = $1`;
+        const mainEncdecQ1 = `select botname,botdesc,host,aikey,storekey,orgname,context,is_openrouter,agmodel,is_leagacy from ${tblUName1} where botname = $1`;
         const mainEncdecQRes1 = await pool.query(mainEncdecQ1, [bname1]);
 
         if (mainEncdecQRes1.rowCount > 0) {
