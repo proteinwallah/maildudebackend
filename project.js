@@ -1429,8 +1429,8 @@ try{
   host varchar(250) null,
   context text null,
   is_openrouter integer not null default 0,
-  agmodel varchar(250) null
-  is_leagacy integer not null default 0,
+  agmodel varchar(250) null,
+  is_leagacy integer not null default 0
 )`
 
  const setupQueryRes = await pool.query(setupQuery);
