@@ -188,7 +188,6 @@ const agent_model = mainEncdecQRes.rows[0].agmodel;
 const leagacy_flag = mainEncdecQRes.rows[0].is_leagacy;
 const scraperWaitMethod = leagacy_flag == 1 ? 'domcontentloaded' : 'networkidle2';
 //console.log(agent_model);
-
 console.log(scraperWaitMethod);
 
 //System prompt
@@ -676,7 +675,7 @@ app.post('/callagentPlayground',rateLimiter, async (req, res) => {
             const agent_model1 = mainEncdecQRes1.rows[0].agmodel;
             const leagacy_flag1   = mainEncdecQRes1.rows[0].is_leagacy;
 const scraperWaitMethod1 = leagacy_flag1 == 1 ? 'domcontentloaded' : 'networkidle2';
-
+console.log(leagacy_flag1)
 console.log(scraperWaitMethod1);
             const systemPrompt1 = `You are ${botname1}, the assistant for ${orgname1}. ${botdesc1}
 Tone: friendly, polite, brief. Reply in the customer's language.
