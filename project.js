@@ -681,7 +681,7 @@ app.post('/callagentPlayground',rateLimiter, async (req, res) => {
             const orgname1 = mainEncdecQRes1.rows[0].orgname;
             const is_openrouter1 = mainEncdecQRes1.rows[0].is_openrouter;
             const agent_model1 = mainEncdecQRes1.rows[0].agmodel;
-            const leagacy_flag1   = mainEncdecQRes.rows[0].is_leagacy;
+            const leagacy_flag1   = mainEncdecQRes1.rows[0].is_leagacy;
 
 let scraperWaitMethod1 = 'networkidle2';
 if(leagacy_flag1 == 1)
@@ -1025,12 +1025,14 @@ else{
             type: 'error',
           });
         }
-      } catch (err) {
+      }
+       catch (err) {
         res.status(500).json({
           message: 'An Error occured while resonating with host',
           type: 'error',
         });
       }
+
     } else {
       res.status(201).json({
         message: 'I am expireincing failure with Authentication , I will be back soon! Sorry 😭',
