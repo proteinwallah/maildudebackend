@@ -186,15 +186,8 @@ const orgname = mainEncdecQRes.rows[0].orgname;
 const is_openrouter = mainEncdecQRes.rows[0].is_openrouter;
 const agent_model = mainEncdecQRes.rows[0].agmodel;
 const leagacy_flag = mainEncdecQRes.rows[0].is_leagacy;
+const scraperWaitMethod = leagacy_flag == 1 ? 'domcontentloaded' : 'networkidle2';
 //console.log(agent_model);
-let scraperWaitMethod = 'networkidle2';
-if(leagacy_flag == 1)
-{
-scraperWaitMethod = 'domcontentloaded'
-}
-else{
-scraperWaitMethod = 'networkidle2';
-}
 
 console.log(scraperWaitMethod);
 
@@ -682,15 +675,7 @@ app.post('/callagentPlayground',rateLimiter, async (req, res) => {
             const is_openrouter1 = mainEncdecQRes1.rows[0].is_openrouter;
             const agent_model1 = mainEncdecQRes1.rows[0].agmodel;
             const leagacy_flag1   = mainEncdecQRes1.rows[0].is_leagacy;
-
-let scraperWaitMethod1 = 'networkidle2';
-if(leagacy_flag1 == 1)
-{
-scraperWaitMethod1 = 'domcontentloaded'
-}
-else{
-scraperWaitMethod1 = 'networkidle2';
-}
+const scraperWaitMethod1 = leagacy_flag1 == 1 ? 'domcontentloaded' : 'networkidle2';
 
 console.log(scraperWaitMethod1);
             const systemPrompt1 = `You are ${botname1}, the assistant for ${orgname1}. ${botdesc1}
