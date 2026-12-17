@@ -101,7 +101,7 @@ const {email,pwd}=req.body;
 //Plain session id
 const uuid = crypto.randomBytes(32).toString('hex');
 const hashedUuid = crypto.createHash('sha256').update(uuid).digest('hex');
-
+const rid = crypto.randomBytes(16).toString('hex');
 
 const cl_token = crypto.randomBytes(5).toString('hex'); 
 try{
@@ -127,8 +127,8 @@ bcrypt.hash(pwd,saltRounds,async function(err,hash)
 {
 
 try{
-const query = 'insert into tbl_users (name,pwd_enc,otp,uuid,cltoken) values($1,$2,$3,$4,$5)';
-const result = await pool.query(query,[email,hash,otp_enc,hashedUuid,cl_token]);
+const query = 'insert into tbl_users (name,pwd_enc,otp,uuid,cltoken,r_id) values($1,$2,$3,$4,$5,$6)';
+const result = await pool.query(query,[email,hash,otp_enc,hashedUuid,cl_token,rid]);
 let template = `
      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
     <tr>

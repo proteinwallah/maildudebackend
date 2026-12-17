@@ -1051,7 +1051,7 @@ if(!clToken || !host)
 
 try{
 
-const getUuidQuery = `select uuid,name from tbl_users where cltoken = $1`;
+const getUuidQuery = `select uuid,name,r_id from tbl_users where cltoken = $1`;
 
 const getUuidQueryRes = await pool.query(getUuidQuery,[clToken]);
 
@@ -1060,6 +1060,7 @@ const getUuidQueryRes = await pool.query(getUuidQuery,[clToken]);
 if(getUuidQueryRes.rowCount > 0)
 {
   const uuidTmp = getUuidQueryRes.rows[0].uuid;
+  const rid1 = getUuidQueryRes.rows[0].r_id;
 const uNameTmp = getUuidQueryRes.rows[0].name.replace("@gmail", "")
         .replace("@hotmail", "")
         .replace("@service", "")
@@ -1072,10 +1073,10 @@ const uNameTmp = getUuidQueryRes.rows[0].name.replace("@gmail", "")
 
 
   try{
-const getProjectInfo = `select b.botname , b.botdesc,t.tmp_style from ${uNameTmp} b inner join tbl_templates t on t.host = b.host and t.uuid = b.uuid where b.host = $1 and b.uuid = $2  
+const getProjectInfo = `select b.botname , b.botdesc,t.tmp_style from ${uNameTmp} b inner join tbl_templates t on t.host = b.host and t.r_id = b.r_id where b.host = $1 and b.r_id = $2  
 `;
 
-  const getProjectInfoRes = await pool.query(getProjectInfo,[host,uuidTmp]);
+  const getProjectInfoRes = await pool.query(getProjectInfo,[host,rid1]);
 
 
 
@@ -1380,7 +1381,7 @@ if(!uuidCookie2)
 
 const hashUuid2 = crypto.createHash('sha256').update(uuidCookie2).digest('hex');
 
-    const fetchuserName = 'SELECT name FROM tbl_users WHERE uuid = $1';
+    const fetchuserName = 'SELECT name,r_id FROM tbl_users WHERE uuid = $1';
     
     // Fixed: pool.query instead of invalid pool.await
     const fetchuserNameRes = await pool.query(fetchuserName, [hashUuid2]);
@@ -1388,6 +1389,7 @@ const hashUuid2 = crypto.createHash('sha256').update(uuidCookie2).digest('hex');
     if (fetchuserNameRes.rows.length > 0) {
       
       const rawName = fetchuserNameRes.rows[0].name;
+      const rid = fetchuserNameRes.rows[0].r_id;
       const userName = rawName
         .replace("@gmail", "")
         .replace("@hotmail", "")
@@ -1414,7 +1416,8 @@ try{
   context text null,
   is_openrouter integer not null default 0,
   agmodel varchar(250) null,
-  is_leagacy integer not null default 0
+  is_leagacy integer not null default 0,
+  r_id text null
 )`
 
  const setupQueryRes = await pool.query(setupQuery);
@@ -1426,8 +1429,8 @@ if(setupQueryRes.command === 'CREATE')
 //Insert After Sucessfull table creation with username
 try{
  //console.log(userName)
-const insertProjectquery = `insert into "${userName}" (uuid,aikey,storekey,botname,botdesc,orgname,host,is_openrouter,agmodel,is_leagacy) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`;
-const insertProjectqueryRes = await pool.query(insertProjectquery,[hashUuid2,enc_aiKey,enc_storeKey,botName,botDesc,OrgName,host,isOpnRt,agmodel,islegacy]);
+const insertProjectquery = `insert into "${userName}" (uuid,aikey,storekey,botname,botdesc,orgname,host,is_openrouter,agmodel,is_leagacy,r_id) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`;
+const insertProjectqueryRes = await pool.query(insertProjectquery,[hashUuid2,enc_aiKey,enc_storeKey,botName,botDesc,OrgName,host,isOpnRt,agmodel,islegacy,rid]);
 
 if(insertProjectqueryRes.rowCount === 1)
 {
@@ -1492,9 +1495,9 @@ else{
 
 try{
 
-const insertProjectquery1 = `insert into "${userName}" (uuid, aikey, storekey, botname, botdesc, orgname,host,is_openRouter,agmodel,is_leagacy) 
-  values ($1, $2, $3, $4, $5, $6, $7,$8,$9,$10)`;
-const insertProjectqueryRes1 = await pool.query(insertProjectquery1,[hashUuid2,enc_aiKey,enc_storeKey,botName,botDesc,OrgName,host,isOpnRt,agmodel,islegacy]);
+const insertProjectquery1 = `insert into "${userName}" (uuid, aikey, storekey, botname, botdesc, orgname,host,is_openRouter,agmodel,is_leagacy,r_id) 
+  values ($1, $2, $3, $4, $5, $6, $7,$8,$9,$10,$11)`;
+const insertProjectqueryRes1 = await pool.query(insertProjectquery1,[hashUuid2,enc_aiKey,enc_storeKey,botName,botDesc,OrgName,host,isOpnRt,agmodel,islegacy,r_id]);
 
 
 if(insertProjectqueryRes1.rowCount === 1)
