@@ -1307,7 +1307,7 @@ app.get('/scrapeBook', async (req, res) => {
     }
   }
 
-  CrawlSite22(cleanUrl22, 1);
+  CrawlSite22(cleanUrl22, 10);
 });
 
 
