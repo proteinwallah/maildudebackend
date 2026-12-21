@@ -1136,7 +1136,7 @@ catch(err)
 
 //Scrape book
 //Scrape Book
-app.post('/scrapeBook', async (req, res) => {
+app.get('/scrapeBook', async (req, res) => {
   const { url22 /*, botname22 */ } = req.body;
 
   //const uuidCookie22 = req.cookies.sid;
