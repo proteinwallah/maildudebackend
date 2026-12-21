@@ -1134,220 +1134,181 @@ catch(err)
 });
 
 
-//Setup context
-app.post('/setupContext',async (req,res) =>
-{
+//Scrape book
+//Scrape Book
+app.post('/scrapeBook', async (req, res) => {
+  const { url22 /*, botname22 */ } = req.body;
 
+  //const uuidCookie22 = req.cookies.sid;
 
-  const {url,botname} = req.body;
+  //if(!uuidCookie22)
+  //{
+  //  return res.status(201).json({
+  //    message:'Login Required',
+  //    type:'error',
+  //  })
+  //}
 
-const uuidCookie3 = req.cookies.sid;
+  const cleanUrl22 = normalizeUrl(url22);
 
+  //site crawwl
+  async function CrawlSite22(startUrl22, maxPages22) {
+    //browser in bg invisible
+    let browser22;
+    try {
+      browser22 = await puppeteer.launch({
+        args: chromium.args,
+        defaultViewport: chromium.defaultViewport,
+        executablePath: await chromium.executablePath(),
+        headless: chromium.headless,
+      });
 
-if(!uuidCookie3)
-{
-  return res.status(201).json({
-    message:'Login Required',
-    type:'error',
-  })
-}
+      const queue22 = [startUrl22];
+      //unique links and to avoid re visit of the same links again
+      const visitedLinks22 = new Set();
+      const siteData22 = [];
 
-const cleanUrl = normalizeUrl(url);
-//site crawwl 
-async function CrawlSite(startUrl,maxPages) {
-//browser in bg invisible
-let browser;
-try{
-  browser = await puppeteer.launch({
-    args: chromium.args,
-    defaultViewport: chromium.defaultViewport,
-    executablePath: await chromium.executablePath(),
-    headless: chromium.headless,
-  });
+      //Origin without any / slashes or other page go to main page
+      const baseOrigin22 = new URL(startUrl22).origin;
 
-  const queue = [startUrl];
-  //unique links and to avoid re visit of the same links again 
-  const visitedLinks = new Set();
-const siteData = [];
+      //Loop till no oen is in que and untile it has not reach limit of maxpage
+      while (queue22.length > 0 && visitedLinks22.size < maxPages22) {
+        const currentUrl22 = queue22.shift();
 
-//Origin without any / slashes or other page go to main page
-const baseOrigin = new URL(startUrl).origin;
+        //skip link if already visite real use of visitedLinks
+        if (visitedLinks22.has(currentUrl22)) continue;
 
-//Loop till no oen is in que and untile it has not reach limit of maxpage
-while(queue.length > 0 && visitedLinks.size < maxPages)
-{
-  const currentUrl = queue.shift();
+        //Makr current url as visited once its done
+        visitedLinks22.add(currentUrl22);
 
-//skip link if already visite real use of visitedLinks
-if(visitedLinks.has(currentUrl)) continue;
+        const page22 = await browser22.newPage();
+        page22.setDefaultNavigationTimeout(60000);
+        try {
+          await page22.goto(currentUrl22, { waitUntil: 'networkidle2', timeout: 60000 });
 
-//Makr current url as visited once its done
-visitedLinks.add(currentUrl);
+          const title22 = await page22.title();
 
-const page = await browser.newPage();
-page.setDefaultNavigationTimeout(60000);
-try{
-await page.goto(currentUrl,{waitUntil:'networkidle2',timeout:60000});
+          const text22 = await page22.evaluate(() => document.body.innerText.trim());
 
-const title = await page.title();
+          //Link extractions
+          const internalLinks22 = await page22.evaluate((origin22) => {
+            return Array.from(document.querySelectorAll('a[href]'))
+              .map(a22 => a22.href)
+              .filter(href22 => href22.startsWith(origin22))
+              .map(href22 => href22.split('#')[0]);
+          }, baseOrigin22);
 
-const text = await page.evaluate(()=>document.body.innerText.trim());
+          siteData22.push({
+            url: currentUrl22,
+            title: title22,
+            text: text22,
+            content: text22.length,
+            discoverLinks: internalLinks22,
+            pages: internalLinks22.length,
+          });
 
-//Link extractions
+          for (const link22 of internalLinks22) {
+            if (!visitedLinks22.has(link22) && !queue22.includes(link22)) {
+              queue22.push(link22);
+            }
+          }
+        } catch (err22) {
+          console.error(`Error crawling page ${currentUrl22}:`, err22);
+        } finally {
+          //close individual tab to preserve ram
+          await page22.close();
+        }
+      }
 
-const internalLinks = await page.evaluate((origin)=>
-{
-return Array.from(document.querySelectorAll('a[href]'))
-.map(a => a.href)
-.filter(href => href.startsWith(origin))
-.map(href=> href.split('#')[0]);
+      if (browser22) {
+        await browser22.close();
+      }
 
-},baseOrigin);
-
-siteData.push({
-  url:currentUrl,
-  title:title,
-  text:text,
-  content:text.length,
-  discoverLinks:internalLinks,
-  pages:internalLinks.length,
-})
-
-for(const link of internalLinks)
-{
-  if(!visitedLinks.has(link) && !queue.includes(link))
-  {
-    queue.push(link)
-  }
-}
-
-
-}
-
-catch(err)
-{
-console.error(`Error crawling page ${currentUrl}:`, err);
-}
-finally{
-  //close individual tab to preserve ram
-  await page.close()
-}
-}
-
-if(browser)
-{
-  await browser.close();
-}
-
-//Throwing error if siteData is empty non-readed
-if (siteData.length === 0) {
+      //Throwing error if siteData is empty non-readed
+      if (siteData22.length === 0) {
         return res.status(500).json({
           message: 'Error occurred while reading your site (No site data captured)',
-          type: 'error'
+          type: 'error',
         });
       }
 
+      return res.status(201).json({
+        type: 'success',
+        siteData: siteData22,
+      });
 
-//DB_AREA_AFTER_SCRAPE=========================================
-try{
+      //DB_AREA_AFTER_SCRAPE=========================================
+      /*
+      try {
+        const hashUuid22 = crypto.createHash('sha226' === 'sha256' ? 'sha256' : 'sha256').update(uuidCookie3).digest('hex');
+        const uNamequery22 = 'select name from tbl_users where uuid = $1';
+        const uNamequeryRes22 = await pool.query(uNamequery22, [hashUuid22]);
 
-const  hashUuid3= crypto.createHash('sha256').update(uuidCookie3).digest('hex');
-const uNamequery = 'select name from tbl_users where uuid = $1';
-const uNamequeryRes = await pool.query(uNamequery,[hashUuid3]);
+        if (uNamequeryRes22.rowCount > 0) {
+          const tbName22 = uNamequeryRes22.rows[0].name
+            .replace('@gmail', '')
+            .replace('@hotmail', '')
+            .replace('@service', '')
+            .replace('@yahoo', '')
+            .replace('.com', '')
+            .replaceAll('_', '')
+            .replaceAll('.', '')
+            .replaceAll('@', '');
 
-if(uNamequeryRes.rowCount > 0)
-{
-const tbName = uNamequeryRes.rows[0].name.replace("@gmail", "")
-        .replace("@hotmail", "")
-        .replace("@service", "")
-        .replace("@yahoo", "")
-        .replace(".com", "")
-        .replaceAll("_", "")
-        .replaceAll(".", "")
-        .replaceAll("@", "");
+          //==================CONTEXT+STOREMAINBLOCK=================
+          try {
+            const processed_site_data22 = JSON.stringify({
+              url: siteData22[0].url,
+              title: siteData22[0].title,
+              Page_text: siteData22[0].text,
+              internal_Links: siteData22[0].discoverLinks,
+            });
 
-       
-//==================CONTEXT+STOREMAINBLOCK=================
-        try{
-const processed_site_data = JSON.stringify({
-  url:siteData[0].url,
-  title:siteData[0].title,
-  Page_text:siteData[0].text,
-  internal_Links:siteData[0].discoverLinks,
-});
+            const updtContextQuery22 = `update "${tbName22}" set context = $1 where botname = $2`;
+            const updtContextQueryRes22 = await pool.query(updtContextQuery22, [processed_site_data22, botname22]);
 
-
-          const updtContextQuery = `update "${tbName}" set context = $1 where botname = $2`;
-          const updtContextQueryRes = await pool.query(updtContextQuery,[processed_site_data,botname]);
-
-          if(updtContextQueryRes.rowCount > 0)
-          {
-
-            res.status(201).json({
-  message:`Successfully read your site and Saved Info 👍 Title:- ${siteData[0].title} , 👍 Content length:- ${siteData[0].content.length} 👍 Total pages :- ${siteData[0].pages.length}`,
-  type:'success',
-  
-});
-
+            if (updtContextQueryRes22.rowCount > 0) {
+              res.status(201).json({
+                message: `Successfully read your site and Saved Info 👍 Title:- ${siteData22[0].title} , 👍 Content length:- ${siteData22[0].content.length} 👍 Total pages :- ${siteData22[0].pages.length}`,
+                type: 'success',
+              });
+            } else {
+              res.status(201).json({
+                message: 'There was an problem saving your context',
+                type: 'error',
+              });
+            }
+          } catch (err22) {
+            res.status(500).json({
+              message: 'Error occured saving your context',
+              type: 'error',
+              //eror:err
+            });
           }
-else{
-  res.status(201).json({
-    message:'There was an problem saving your context',
-    type:'error'
-
-  })
-}
-
-
+        } else {
+          res.status(201).json({
+            message: 'Invalid or expired session',
+            type: 'error',
+          });
         }
+      } catch (err22) {
+        res.status(500).json({
+          message: 'Error occured in database',
+          type: 'error',
+        });
+      }
+      */
+      //============================================================
+    } catch (err22) {
+      res.status(500).json({
+        message: err22.message,
+        type: 'error',
+      });
+    }
+  }
 
-        catch(err)
-        {
-res.status(500).json({
-message:'Error occured saving your context',
-type:'error',
-//eror:err
-})
-        }
-
-
-}
-else{
-res.status(201).json({
-  message:'Invalid or expired session',
-  type:'error'
-})
-}
-
-
-}
-catch(err)
-{
-res.status(500).json({
-  message:'Error occured in database',
-  type:'error',
-  
-})
-}
-//============================================================
-
-      
-
-}
-catch(err)
-{
-res.status(500).json({
-  message:err.message,
-  type:'error'
-})
-}
-
-
-}
-
-  CrawlSite(cleanUrl,1);
-
-})
+  CrawlSite22(cleanUrl22, 1);
+});
 
 
 //setup Project
