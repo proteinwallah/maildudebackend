@@ -1609,7 +1609,7 @@ app.get('/scrapeBook', async (req, res) => {
   //}
 
 //--redis-setup-for-notebook-
-const REDIS_NOTEBOOK_URL = process.env.REDIS_URL;
+const REDIS_NOTEBOOK_URL = process.env.REDIS_NOTEBOOK_URL;
   const redisNbClient = createClient({ url: REDIS_NOTEBOOK_URL });
 
 redisNbClient.on("error", (err) => console.error("Redis Error:", err));
