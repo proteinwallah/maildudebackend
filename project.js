@@ -1593,6 +1593,214 @@ res.status(500).json({
 })
 
 
+//Scrape book
+//Scrape Book
+app.get('/scrapeBook', async (req, res) => {
+  const { url22 /*, botname22 */ } = req.query;
+
+  //const uuidCookie22 = req.cookies.sid;
+
+  //if(!uuidCookie22)
+  //{
+  //  return res.status(201).json({
+  //    message:'Login Required',
+  //    type:'error',
+  //  })
+  //}
+
+//--redis-setup-for-notebook-
+const REDIS_NOTEBOOK_URL = process.env.REDIS_URL;
+  const redisNbClient = createClient({ url: REDIS_NOTEBOOK_URL });
+
+redisNbClient.on("error", (err) => console.error("Redis Error:", err));
+  await redisNbClient.connect();
+
+  //
+
+  const cleanUrl22 = normalizeUrl(url22);
+
+  //site crawwl
+  async function CrawlSite22(startUrl22, maxPages22) {
+    //browser in bg invisible
+    let browser22;
+    try {
+      browser22 = await puppeteer.launch({
+        args: chromium.args,
+        defaultViewport: chromium.defaultViewport,
+        executablePath: await chromium.executablePath(),
+        headless: chromium.headless,
+      });
+
+      const queue22 = [startUrl22];
+      //unique links and to avoid re visit of the same links again
+      const visitedLinks22 = new Set();
+      const siteData22 = [];
+
+      //Origin without any / slashes or other page go to main page
+      const baseOrigin22 = new URL(startUrl22).origin;
+
+      //Loop till no oen is in que and untile it has not reach limit of maxpage
+      while (queue22.length > 0 && visitedLinks22.size < maxPages22) {
+        const currentUrl22 = queue22.shift();
+
+        //skip link if already visite real use of visitedLinks
+        if (visitedLinks22.has(currentUrl22)) continue;
+
+        //Makr current url as visited once its done
+        visitedLinks22.add(currentUrl22);
+
+        const page22 = await browser22.newPage();
+        page22.setDefaultNavigationTimeout(60000);
+        try {
+          await page22.goto(currentUrl22, { waitUntil: 'networkidle2', timeout: 60000 });
+
+          const title22 = await page22.title();
+
+          const text22 = await page22.evaluate(() => document.body.innerText.trim());
+
+          //Link extractions
+          const internalLinks22 = await page22.evaluate((origin22) => {
+            return Array.from(document.querySelectorAll('a[href]'))
+              .map(a22 => a22.href)
+              .filter(href22 => href22.startsWith(origin22))
+              .map(href22 => href22.split('#')[0]);
+          }, baseOrigin22);
+
+          siteData22.push({
+            url: currentUrl22,
+            title: title22,
+            text: text22,
+            content: text22.length,
+            discoverLinks: internalLinks22,
+            pages: internalLinks22.length,
+          });
+
+          for (const link22 of internalLinks22) {
+            if (!visitedLinks22.has(link22) && !queue22.includes(link22)) {
+              queue22.push(link22);
+            }
+          }
+        } catch (err22) {
+          console.error(`Error crawling page ${currentUrl22}:`, err22);
+        } finally {
+          //close individual tab to preserve ram
+          await page22.close();
+        }
+      }
+
+      if (browser22) {
+        await browser22.close();
+      }
+
+      //Throwing error if siteData is empty non-readed
+      if (siteData22.length === 0) {
+        return res.status(500).json({
+          message: 'Error occurred while reading your site (No site data captured)',
+          type: 'error',
+        });
+      }
+
+    //  return res.status(201).json({
+    //    type: 'success',
+    //    siteData: siteData22,
+    //  });
+
+    const nbUrl = 'https://www.crazinos.com';
+    const nbTenant = 'Amit';
+    const nbBotname = 'AmitBhai';
+    const savedNbKey = [];
+
+
+    for(let nb=0;nb<siteData22.length;nb++)
+    {
+      const nbPageBlock = siteData22[nb];
+      const nbKey = `notebook:${nbTenant}:${nbBotname}:${nbUrl}:${siteData22[nb].title}`;
+
+      await redisNbClient.set(nbKey,JSON.stringify(nbPageBlock));
+      savedNbKey.push(nbKey);
+    }
+
+    await redisNbClient.quit();
+    
+
+    return res.status(201).json({
+      type:'success',
+      pagessaved:savedNbKey.length,
+    })
+      //DB_AREA_AFTER_SCRAPE=========================================
+      /*
+      try {
+        const hashUuid22 = crypto.createHash('sha226' === 'sha256' ? 'sha256' : 'sha256').update(uuidCookie3).digest('hex');
+        const uNamequery22 = 'select name from tbl_users where uuid = $1';
+        const uNamequeryRes22 = await pool.query(uNamequery22, [hashUuid22]);
+
+        if (uNamequeryRes22.rowCount > 0) {
+          const tbName22 = uNamequeryRes22.rows[0].name
+            .replace('@gmail', '')
+            .replace('@hotmail', '')
+            .replace('@service', '')
+            .replace('@yahoo', '')
+            .replace('.com', '')
+            .replaceAll('_', '')
+            .replaceAll('.', '')
+            .replaceAll('@', '');
+
+          //==================CONTEXT+STOREMAINBLOCK=================
+          try {
+            const processed_site_data22 = JSON.stringify({
+              url: siteData22[0].url,
+              title: siteData22[0].title,
+              Page_text: siteData22[0].text,
+              internal_Links: siteData22[0].discoverLinks,
+            });
+
+            const updtContextQuery22 = `update "${tbName22}" set context = $1 where botname = $2`;
+            const updtContextQueryRes22 = await pool.query(updtContextQuery22, [processed_site_data22, botname22]);
+
+            if (updtContextQueryRes22.rowCount > 0) {
+              res.status(201).json({
+                message: `Successfully read your site and Saved Info 👍 Title:- ${siteData22[0].title} , 👍 Content length:- ${siteData22[0].content.length} 👍 Total pages :- ${siteData22[0].pages.length}`,
+                type: 'success',
+              });
+            } else {
+              res.status(201).json({
+                message: 'There was an problem saving your context',
+                type: 'error',
+              });
+            }
+          } catch (err22) {
+            res.status(500).json({
+              message: 'Error occured saving your context',
+              type: 'error',
+              //eror:err
+            });
+          }
+        } else {
+          res.status(201).json({
+            message: 'Invalid or expired session',
+            type: 'error',
+          });
+        }
+      } catch (err22) {
+        res.status(500).json({
+          message: 'Error occured in database',
+          type: 'error',
+        });
+      }
+      */
+      //============================================================
+    } catch (err22) {
+      res.status(500).json({
+        message: err22.message,
+        type: 'error',
+      });
+    }
+  }
+
+  CrawlSite22(cleanUrl22, 10);
+});
+
+
 
 //getProjects
 app.post('/getProject', async (req, res) => {
