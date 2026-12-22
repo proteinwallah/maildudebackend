@@ -1376,9 +1376,225 @@ else{
 });
 
 
-//getProjects
+//SetupContext
+//Setup context
+app.post('/setupContext',async (req,res) =>
+{
 
-//setup Project
+
+  const {url,botname} = req.body;
+
+const uuidCookie3 = req.cookies.sid;
+
+
+if(!uuidCookie3)
+{
+  return res.status(201).json({
+    message:'Login Required',
+    type:'error',
+  })
+}
+
+const cleanUrl = normalizeUrl(url);
+//site crawwl 
+async function CrawlSite(startUrl,maxPages) {
+//browser in bg invisible
+let browser;
+try{
+  browser = await puppeteer.launch({
+    args: chromium.args,
+    defaultViewport: chromium.defaultViewport,
+    executablePath: await chromium.executablePath(),
+    headless: chromium.headless,
+  });
+
+  const queue = [startUrl];
+  //unique links and to avoid re visit of the same links again 
+  const visitedLinks = new Set();
+const siteData = [];
+
+//Origin without any / slashes or other page go to main page
+const baseOrigin = new URL(startUrl).origin;
+
+//Loop till no oen is in que and untile it has not reach limit of maxpage
+while(queue.length > 0 && visitedLinks.size < maxPages)
+{
+  const currentUrl = queue.shift();
+
+//skip link if already visite real use of visitedLinks
+if(visitedLinks.has(currentUrl)) continue;
+
+//Makr current url as visited once its done
+visitedLinks.add(currentUrl);
+
+const page = await browser.newPage();
+page.setDefaultNavigationTimeout(60000);
+try{
+await page.goto(currentUrl,{waitUntil:'networkidle2',timeout:60000});
+
+const title = await page.title();
+
+const text = await page.evaluate(()=>document.body.innerText.trim());
+
+//Link extractions
+
+const internalLinks = await page.evaluate((origin)=>
+{
+return Array.from(document.querySelectorAll('a[href]'))
+.map(a => a.href)
+.filter(href => href.startsWith(origin))
+.map(href=> href.split('#')[0]);
+
+},baseOrigin);
+
+siteData.push({
+  url:currentUrl,
+  title:title,
+  text:text,
+  content:text.length,
+  discoverLinks:internalLinks,
+  pages:internalLinks.length,
+})
+
+for(const link of internalLinks)
+{
+  if(!visitedLinks.has(link) && !queue.includes(link))
+  {
+    queue.push(link)
+  }
+}
+
+
+}
+
+catch(err)
+{
+console.error(`Error crawling page ${currentUrl}:`, err);
+}
+finally{
+  //close individual tab to preserve ram
+  await page.close()
+}
+}
+
+if(browser)
+{
+  await browser.close();
+}
+
+//Throwing error if siteData is empty non-readed
+if (siteData.length === 0) {
+        return res.status(500).json({
+          message: 'Error occurred while reading your site (No site data captured)',
+          type: 'error'
+        });
+      }
+
+
+//DB_AREA_AFTER_SCRAPE=========================================
+try{
+
+const  hashUuid3= crypto.createHash('sha256').update(uuidCookie3).digest('hex');
+const uNamequery = 'select name from tbl_users where uuid = $1';
+const uNamequeryRes = await pool.query(uNamequery,[hashUuid3]);
+
+if(uNamequeryRes.rowCount > 0)
+{
+const tbName = uNamequeryRes.rows[0].name.replace("@gmail", "")
+        .replace("@hotmail", "")
+        .replace("@service", "")
+        .replace("@yahoo", "")
+        .replace(".com", "")
+        .replaceAll("_", "")
+        .replaceAll(".", "")
+        .replaceAll("@", "");
+
+       
+//==================CONTEXT+STOREMAINBLOCK=================
+        try{
+const processed_site_data = JSON.stringify({
+  url:siteData[0].url,
+  title:siteData[0].title,
+  Page_text:siteData[0].text,
+  internal_Links:siteData[0].discoverLinks,
+});
+
+
+          const updtContextQuery = `update "${tbName}" set context = $1 where botname = $2`;
+          const updtContextQueryRes = await pool.query(updtContextQuery,[processed_site_data,botname]);
+
+          if(updtContextQueryRes.rowCount > 0)
+          {
+
+            res.status(201).json({
+  message:`Successfully read your site and Saved Info 👍 Title:- ${siteData[0].title} , 👍 Content length:- ${siteData[0].content.length} 👍 Total pages :- ${siteData[0].pages.length}`,
+  type:'success',
+  
+});
+
+          }
+else{
+  res.status(201).json({
+    message:'There was an problem saving your context',
+    type:'error'
+
+  })
+}
+
+
+        }
+
+        catch(err)
+        {
+res.status(500).json({
+message:'Error occured saving your context',
+type:'error',
+//eror:err
+})
+        }
+
+
+}
+else{
+res.status(201).json({
+  message:'Invalid or expired session',
+  type:'error'
+})
+}
+
+
+}
+catch(err)
+{
+res.status(500).json({
+  message:'Error occured in database',
+  type:'error',
+  
+})
+}
+//============================================================
+
+      
+
+}
+catch(err)
+{
+res.status(500).json({
+  message:err.message,
+  type:'error'
+})
+}
+
+
+}
+
+  CrawlSite(cleanUrl,1);
+
+})
+
+
+
+//getProjects
 app.post('/getProject', async (req, res) => {
   //const { uuid } = req.body;
 const uuidCookie1 = req.cookies.sid;
