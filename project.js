@@ -1284,7 +1284,7 @@ try{
 
 const insertProjectquery1 = `insert into "${userName}" (uuid, aikey, storekey, botname, botdesc, orgname,host,is_openRouter,agmodel,is_leagacy,r_id) 
   values ($1, $2, $3, $4, $5, $6, $7,$8,$9,$10,$11)`;
-const insertProjectqueryRes1 = await pool.query(insertProjectquery1,[hashUuid2,enc_aiKey,enc_storeKey,botName,botDesc,OrgName,host,isOpnRt,agmodel,islegacy,r_id]);
+const insertProjectqueryRes1 = await pool.query(insertProjectquery1,[hashUuid2,enc_aiKey,enc_storeKey,botName,botDesc,OrgName,host,isOpnRt,agmodel,islegacy,rid]);
 
 
 if(insertProjectqueryRes1.rowCount === 1)
