@@ -1595,18 +1595,18 @@ res.status(500).json({
 
 //Scrape book
 //Scrape Book
-app.get('/scrapeBook', async (req, res) => {
-  const { url22 /*, botname22 */ } = req.query;
+app.post('/scrapeBook', async (req, res) => {
+  const { url22 , botname22 } = req.body;
 
-  //const uuidCookie22 = req.cookies.sid;
+  const uuidCookie22 = req.cookies.sid;
 
-  //if(!uuidCookie22)
-  //{
-  //  return res.status(201).json({
-  //    message:'Login Required',
-  //    type:'error',
-  //  })
-  //}
+  if(!uuidCookie22)
+  {
+    return res.status(201).json({
+      message:'Login Required',
+      type:'error',
+    })
+  }
 
 //--redis-setup-for-notebook-
 const REDIS_NOTEBOOK_URL = process.env.REDIS_NOTEBOOK_URL;
@@ -1705,16 +1705,52 @@ redisNbClient.on("error", (err) => console.error("Redis Error:", err));
     //    siteData: siteData22,
     //  });
 
-    const nbUrl = 'https://www.crazinos.com';
-    const nbTenant = 'Amit';
-    const nbBotname = 'AmitBhai';
+      
+ // DB_AREA_AFTER_SCRAPE=========================================
+      try {
+        const uuidCookie22 = req.cookies?.sid;
+        if (!uuidCookie22) {
+          return res.status(201).json({
+            message: 'Login Required',
+            type: 'error',
+          });
+        }
+
+        const hashUuid22 = crypto.createHash('sha256').update(uuidCookie22).digest('hex');
+        const uNamequery22 = 'select name,cltoken from tbl_users where uuid = $1';
+        const uNamequeryRes22 = await pool.query(uNamequery22, [hashUuid22]);
+
+        if (uNamequeryRes22.rowCount > 0) {
+          const nbTenant = uNamequeryRes22.rows[0].cltoken;
+          const tbName22 = uNamequeryRes22.rows[0].name
+            .replace('@gmail', '')
+            .replace('@hotmail', '')
+            .replace('@service', '')
+            .replace('@yahoo', '')
+            .replace('.com', '')
+            .replaceAll('_', '')
+            .replaceAll('.', '')
+            .replaceAll('@', '');
+
+          //==================BOT-OWNERSHIP-CHECK=================
+          try {
+            const botCheckQuery22 = `select botname from "${tbName22}" where botname = $1`;
+            const botCheckQueryRes22 = await pool.query(botCheckQuery22, [botname22]);
+
+
+            //This is actual indication of sucess starting loop here and returning sucess
+            if (botCheckQueryRes22.rowCount > 0) {
+           
+const nbBotname = botCheckQueryRes22.rows[0].botname;
+//Starting Loop on sucess of fetch of details from db
     const savedNbKey = [];
 
 
     for(let nb=0;nb<siteData22.length;nb++)
     {
+      const nbUrl = siteData22[nb].url;
       const nbPageBlock = siteData22[nb];
-      const nbKey = `notebook:${nbTenant}:${nbBotname}:${nbUrl}:${siteData22[nb].title}`;
+      const nbKey = `notebook:${nbTenant}:${nbBotname}:${nbUrl}`;
 
       await redisNbClient.set(nbKey,JSON.stringify(nbPageBlock));
       savedNbKey.push(nbKey);
@@ -1727,67 +1763,36 @@ redisNbClient.on("error", (err) => console.error("Redis Error:", err));
       type:'success',
       pagessaved:savedNbKey.length,
     })
-      //DB_AREA_AFTER_SCRAPE=========================================
-      /*
-      try {
-        const hashUuid22 = crypto.createHash('sha226' === 'sha256' ? 'sha256' : 'sha256').update(uuidCookie3).digest('hex');
-        const uNamequery22 = 'select name from tbl_users where uuid = $1';
-        const uNamequeryRes22 = await pool.query(uNamequery22, [hashUuid22]);
+    
 
-        if (uNamequeryRes22.rowCount > 0) {
-          const tbName22 = uNamequeryRes22.rows[0].name
-            .replace('@gmail', '')
-            .replace('@hotmail', '')
-            .replace('@service', '')
-            .replace('@yahoo', '')
-            .replace('.com', '')
-            .replaceAll('_', '')
-            .replaceAll('.', '')
-            .replaceAll('@', '');
 
-          //==================CONTEXT+STOREMAINBLOCK=================
-          try {
-            const processed_site_data22 = JSON.stringify({
-              url: siteData22[0].url,
-              title: siteData22[0].title,
-              Page_text: siteData22[0].text,
-              internal_Links: siteData22[0].discoverLinks,
-            });
-
-            const updtContextQuery22 = `update "${tbName22}" set context = $1 where botname = $2`;
-            const updtContextQueryRes22 = await pool.query(updtContextQuery22, [processed_site_data22, botname22]);
-
-            if (updtContextQueryRes22.rowCount > 0) {
-              res.status(201).json({
-                message: `Successfully read your site and Saved Info 👍 Title:- ${siteData22[0].title} , 👍 Content length:- ${siteData22[0].content.length} 👍 Total pages :- ${siteData22[0].pages.length}`,
-                type: 'success',
-              });
+              
             } else {
-              res.status(201).json({
-                message: 'There was an problem saving your context',
+              return res.status(201).json({
+                message: 'Bot not found for this account',
                 type: 'error',
               });
             }
           } catch (err22) {
-            res.status(500).json({
-              message: 'Error occured saving your context',
+            return res.status(500).json({
+              message: 'Error occurred verifying your bot',
               type: 'error',
-              //eror:err
             });
           }
         } else {
-          res.status(201).json({
+          return res.status(201).json({
             message: 'Invalid or expired session',
             type: 'error',
           });
         }
       } catch (err22) {
-        res.status(500).json({
-          message: 'Error occured in database',
+        return res.status(500).json({
+          message: 'Error occurred in database',
           type: 'error',
         });
       }
-      */
+      //============================================================
+      
       //============================================================
     } catch (err22) {
       res.status(500).json({
