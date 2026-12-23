@@ -233,12 +233,44 @@ ${context}`;
 //Scraping function for agents shared
 //Scrape url
 async function web_search1({startUrl1,maxPages1 = 1}) {
-//browser in bg invisible
-//===Debug Logs====[!IMPORTANT FOR PHASES]
-console.log(`agent used websearch :: ${is_openrouter}`);
+  //===Debug Logs====[!IMPORTANT FOR PHASES]
+  console.log(`agent used websearch :: ${is_openrouter}`);
 console.log(`On ${host} Agent-${botname} made by ${tblUName}${clToken} inserted parameters for request -${umsg} of ${orgname}:-`,startUrl1,maxPages1);
 
-let browser1;
+//--redis-setup-for-acessing notebook
+const ag_REDIS_NOTEBOOK_URL = process.env.REDIS_NOTEBOOK_URL;
+  const ag_redisNbClient = createClient({ url: ag_REDIS_NOTEBOOK_URL });
+
+ag_redisNbClient.on("error", (err) => console.error("Redis Error:", err));
+  await ag_redisNbClient.connect();
+
+  //KeytotheNotebook pages
+  const ag_nb_key = `notebook:${clToken}:${botname}:${startUrl1}`;
+
+  //get the data
+
+  let rawNB;
+
+  try{
+rawNB = await ag_redisNbClient.get(ag_nb_key);
+const pr_rawNB = JSON.parse(rawNB);
+return {
+ pr_rawNB
+};
+
+  }
+catch(err)
+{
+
+return err.message
+    
+}
+finally{
+    ag_redisNbClient.quit().catch(()=>{})
+}
+
+
+/* let browser1;
 try{
   browser1 = await puppeteer.launch({
 args: chromium.args,
@@ -338,7 +370,7 @@ return {
 catch(err1)
 {
   return err1.message
-}
+}*/
 
 
 }
@@ -644,10 +676,11 @@ app.post('/callagentPlayground',rateLimiter, async (req, res) => {
   // AGENT_UNAME_BLOCK ========================================================
   try {
     const hashUuid4 = crypto.createHash('sha256').update(uuidCookie4).digest('hex');
-    const fetUnameq1 = 'select name from tbl_users where uuid = $1';
+    const fetUnameq1 = 'select name,cltoken from tbl_users where uuid = $1';
     const fetUnameqRes1 = await pool.query(fetUnameq1, [hashUuid4]);
 
     if (fetUnameqRes1.rowCount > 0) {
+      const nbclToken11 = fetUnameqRes1.rows[0].cltoken;
       const tblUName1 = fetUnameqRes1.rows[0].name
         .replace('@gmail', '')
         .replace('@hotmail', '')
@@ -725,7 +758,41 @@ ${context1}`;
                 maxPages11
               );
 
-              let browser11;
+//--redis-setup-for-acessing notebook
+const ag_REDIS_NOTEBOOK_URL11 = process.env.REDIS_NOTEBOOK_URL;
+  const ag_redisNbClient11 = createClient({ url: ag_REDIS_NOTEBOOK_URL11 });
+
+ag_redisNbClient11.on("error", (err) => console.error("Redis Error:", err));
+  await ag_redisNbClient11.connect();
+
+  //KeytotheNotebook pages
+  const ag_nb_key11 = `notebook:${nbclToken11}:${botname1}:${startUrl11}`;
+
+  //get the data
+
+  let rawNB11;
+
+  try{
+rawNB11 = await ag_redisNbClient11.get(ag_nb_key11);
+const pr_rawNB11 = JSON.parse(rawNB11);
+return {
+ pr_rawNB11
+};
+
+  }
+catch(err)
+{
+
+return err.message
+    
+}
+finally{
+    ag_redisNbClient11.quit().catch(()=>{})
+}
+
+
+
+              /*let browser11;
               try {
                 browser11 = await puppeteer.launch({
                   args: chromium.args,
@@ -797,7 +864,7 @@ ${context1}`;
                 
                 return err11.message;
                 
-              }
+              }*/
             }
 
             switch (is_openrouter1) {
