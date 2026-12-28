@@ -1199,9 +1199,107 @@ catch(err)
 }
 
 });
+//=======================================
 
 
+//Template Storage-endpoint========
 
+app.post('/storetmp', async (req, res) => {
+
+  const { host: host19, theme: theme19 } = req.body;
+  const uuidCookie19 = req.cookies?.sid;
+
+  if (!uuidCookie19) {
+    res.status(201).json({
+      message: 'Login is Required',
+      type: 'error'
+    });
+
+    return;
+  }
+
+  if (!host19 || !theme19) {
+    res.status(201).json({
+      message: 'Incomplete information',
+      type: 'error'
+    });
+
+    return;
+  }
+
+  try {
+    const hashUuid19 = crypto.createHash('sha256').update(uuidCookie19).digest('hex');
+    const getUuidQuery19 = `select r_id from tbl_users where uuid = $1`;
+
+    const getUuidQueryRes19 = await pool.query(getUuidQuery19, [hashUuid19]);
+
+    if (getUuidQueryRes19.rowCount > 0) {
+      const r_id19 = getUuidQueryRes19.rows[0].r_id;
+
+      try {
+        // does any template already exist for this host? (whoever owns it)
+        const checkHostQuery19 = `select exists (select 1 from tbl_templates where host = $1) as exists19`;
+        const checkHostRes19 = await pool.query(checkHostQuery19, [host19]);
+
+        if (checkHostRes19.rows[0].exists19) {
+          // host already has a template -> no second entry
+          res.status(201).json({
+            message: 'This host already has a template',
+            type: 'error'
+          });
+          return;
+        }
+
+        const insertTmpQuery19 = `insert into tbl_templates (host, tmp_style, r_id) values ($1, $2, $3)`;
+        const insertTmpRes19 = await pool.query(insertTmpQuery19, [host19, theme19, r_id19]);
+
+        if (insertTmpRes19.rowCount > 0) {
+          res.status(201).json({
+            message: `Saved template to ${host19} given successfully`,
+            type: 'success'
+          });
+        } else {
+          res.status(201).json({
+            message: 'Error saving template',
+            type: 'error'
+          });
+        }
+
+      } catch (err19) {
+        console.error('storetmp save failed:', err19);
+
+        if (err19.code === '23505') {
+          // unique index on host caught a simultaneous upload
+          res.status(201).json({
+            message: 'This host already has a template',
+            type: 'error'
+          });
+        } else {
+          res.status(500).json({
+            message: 'encountered an error while saving the template',
+            type: 'error'
+          });
+        }
+      }
+
+    } else {
+      res.status(201).json({
+        message: 'Error authenticating template',
+        type: 'error'
+      });
+    }
+
+  } catch (err19) {
+    console.error('storetmp auth failed:', err19);
+    res.status(500).json({
+      message: 'I am expireincing failure with Authentication , I will be back soon! Sorry 😭',
+      type: 'error'
+    });
+  }
+
+});
+
+//==================================
 
 
 //setup Project
