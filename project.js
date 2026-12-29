@@ -110,7 +110,7 @@ function normalizeUrl(rawUrl) {
     let cleanPath = parsed.pathname.toLowerCase();
 
     if (cleanPath.endsWith('/index.php') || cleanPath.endsWith('/index.html')) {
-      cleanPath = cleanPath.replace(/\/index\.(php|html)$/, '/');
+      cleanPath = cleanPath.replace(/\/index\.(php|html)$/, '/').replace(/\/+$/,'');
     }
 
     if (cleanPath.length > 1 && cleanPath.endsWith('/')) {
