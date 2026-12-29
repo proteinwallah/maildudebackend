@@ -1224,8 +1224,8 @@ app.post('/storetmp', async (req, res) => {
 
   const { host: host19, theme: theme19 } = req.body;
   const uuidCookie19 = req.cookies?.sid;
-const cleanHost19 = normalizeUrl(host19);
-const cleanDomain19 = getDomain(cleanHost19);
+//const cleanHost19 = normalizeUrl(host19);
+//const cleanDomain19 = getDomain(cleanHost19);
 
   if (!uuidCookie19) {
     res.status(201).json({
@@ -1257,7 +1257,7 @@ const cleanDomain19 = getDomain(cleanHost19);
       try {
         // does any template already exist for this host? (whoever owns it)
         const checkHostQuery19 = `select exists (select 1 from tbl_templates where host = $1) as exists19`;
-        const checkHostRes19 = await pool.query(checkHostQuery19, [cleanDomain19]);
+        const checkHostRes19 = await pool.query(checkHostQuery19, [host19]);
 
         if (checkHostRes19.rows[0].exists19) {
           // host already has a template -> no second entry
@@ -1269,11 +1269,11 @@ const cleanDomain19 = getDomain(cleanHost19);
         }
 
         const insertTmpQuery19 = `insert into tbl_templates (host, tmp_style, r_id) values ($1, $2, $3)`;
-        const insertTmpRes19 = await pool.query(insertTmpQuery19, [cleanDomain19, theme19, r_id19]);
+        const insertTmpRes19 = await pool.query(insertTmpQuery19, [host19, theme19, r_id19]);
 
         if (insertTmpRes19.rowCount > 0) {
           res.status(201).json({
-            message: `Saved template to ${cleanDomain19} successfully`,
+            message: `Saved template to ${host19} successfully`,
             type: 'success'
           });
         } else {
