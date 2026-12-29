@@ -18,7 +18,7 @@ const chromium = require('@sparticuz/chromium');
 const saltRounds = 12;
 const { OpenRouter } = require('@openrouter/sdk');
 const { callModel, tool ,fromChatMessages } = require('@openrouter/agent');
-const { z } = require('zod');
+const { z, string } = require('zod');
 const { type } = require('os');
 
 //For widgets
@@ -103,7 +103,7 @@ async function sendEmail(email, template) {
   });
 }
 
-//Cleaning url for duplicated links
+//Cleaning url for duplicated links and Avoiding Authnetication Conflicts 
 function normalizeUrl(rawUrl) {
   try {
     const parsed = new URL(rawUrl);
@@ -124,13 +124,29 @@ function normalizeUrl(rawUrl) {
 }
 
 
+//Getting Domain From Normal URl 
+function getDomain(url)
+{
+  try{
+const pUrl = String(url).trim();
+const pDomain = new URL(/^https?:\/\//i.test(pUrl) ? pUrl : 'https://'+pUrl);
+if(pDomain.protocol !== 'https:' && pDomain.protocol !== 'http:') return null;
+return pDomain.host.toLowerCase().replace(/^www\./,'').replace(/\.$/,'')
+}
+catch
+{
+return null
+}
+}
+
+
 //Main Agent api 
 app.post('/callagent',rateLimiter,async (req,res)=>
 {
   
 const {umsg,uidentity,clToken} = req.body;
 
-const host = req.headers.origin;
+const host = getDomain(req.headers.origin);
 if(!clToken || !host || !uidentity)
 {
   res.status(201).json({
@@ -1104,7 +1120,7 @@ app.post('/constructtmp',async(req,res)=>
 {
 
 const {clToken} = req.body;
-const host = req.headers.origin;
+const host = getDomain(req.headers.origin);
 
 if(!clToken || !host)
 {
@@ -1209,7 +1225,7 @@ app.post('/storetmp', async (req, res) => {
   const { host: host19, theme: theme19 } = req.body;
   const uuidCookie19 = req.cookies?.sid;
 const cleanHost19 = normalizeUrl(host19);
-
+const cleanDomain19 = getDomain(cleanHost19);
 
   if (!uuidCookie19) {
     res.status(201).json({
@@ -1241,7 +1257,7 @@ const cleanHost19 = normalizeUrl(host19);
       try {
         // does any template already exist for this host? (whoever owns it)
         const checkHostQuery19 = `select exists (select 1 from tbl_templates where host = $1) as exists19`;
-        const checkHostRes19 = await pool.query(checkHostQuery19, [cleanHost19]);
+        const checkHostRes19 = await pool.query(checkHostQuery19, [cleanDomain19]);
 
         if (checkHostRes19.rows[0].exists19) {
           // host already has a template -> no second entry
@@ -1253,11 +1269,11 @@ const cleanHost19 = normalizeUrl(host19);
         }
 
         const insertTmpQuery19 = `insert into tbl_templates (host, tmp_style, r_id) values ($1, $2, $3)`;
-        const insertTmpRes19 = await pool.query(insertTmpQuery19, [cleanHost19, theme19, r_id19]);
+        const insertTmpRes19 = await pool.query(insertTmpQuery19, [cleanDomain19, theme19, r_id19]);
 
         if (insertTmpRes19.rowCount > 0) {
           res.status(201).json({
-            message: `Saved template to ${cleanHost19} given successfully`,
+            message: `Saved template to ${cleanDomain19} successfully`,
             type: 'success'
           });
         } else {
@@ -1313,6 +1329,7 @@ const enc_storeKey = cryptr.encrypt(storeKey.toString());
 const enc_aiKey = cryptr.encrypt(aiKey.toString());
 const uuidCookie2 = req.cookies.sid;
 const cleanHost = normalizeUrl(host);
+const cleanDomain = getDomain(cleanHost);
 
 
 if(!uuidCookie2)
@@ -1387,7 +1404,7 @@ if(setupQueryRes.command === 'CREATE')
 try{
  //console.log(userName)
 const insertProjectquery = `insert into "${userName}" (uuid,aikey,storekey,botname,botdesc,orgname,host,is_openrouter,agmodel,is_leagacy,r_id) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`;
-const insertProjectqueryRes = await pool.query(insertProjectquery,[hashUuid2,enc_aiKey,enc_storeKey,botName,botDesc,OrgName,cleanHost,isOpnRt,agmodel,islegacy,rid]);
+const insertProjectqueryRes = await pool.query(insertProjectquery,[hashUuid2,enc_aiKey,enc_storeKey,botName,botDesc,OrgName,cleanDomain,isOpnRt,agmodel,islegacy,rid]);
 
 if(insertProjectqueryRes.rowCount === 1)
 {
@@ -1454,7 +1471,7 @@ try{
 
 const insertProjectquery1 = `insert into "${userName}" (uuid, aikey, storekey, botname, botdesc, orgname,host,is_openRouter,agmodel,is_leagacy,r_id) 
   values ($1, $2, $3, $4, $5, $6, $7,$8,$9,$10,$11)`;
-const insertProjectqueryRes1 = await pool.query(insertProjectquery1,[hashUuid2,enc_aiKey,enc_storeKey,botName,botDesc,OrgName,cleanHost,isOpnRt,agmodel,islegacy,rid]);
+const insertProjectqueryRes1 = await pool.query(insertProjectquery1,[hashUuid2,enc_aiKey,enc_storeKey,botName,botDesc,OrgName,cleanDomain,isOpnRt,agmodel,islegacy,rid]);
 
 
 if(insertProjectqueryRes1.rowCount === 1)
