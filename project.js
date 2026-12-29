@@ -1972,7 +1972,7 @@ const nbBotname = botCheckQueryRes22.rows[0].botname;
     }
   }
 
-  CrawlSite22(cleanUrl22, 10);
+  CrawlSite22(cleanUrl22, 20);
 });
 
 
