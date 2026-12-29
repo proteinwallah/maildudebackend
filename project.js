@@ -1208,6 +1208,8 @@ app.post('/storetmp', async (req, res) => {
 
   const { host: host19, theme: theme19 } = req.body;
   const uuidCookie19 = req.cookies?.sid;
+const cleanHost19 = normalizeUrl(host19);
+
 
   if (!uuidCookie19) {
     res.status(201).json({
@@ -1239,7 +1241,7 @@ app.post('/storetmp', async (req, res) => {
       try {
         // does any template already exist for this host? (whoever owns it)
         const checkHostQuery19 = `select exists (select 1 from tbl_templates where host = $1) as exists19`;
-        const checkHostRes19 = await pool.query(checkHostQuery19, [host19]);
+        const checkHostRes19 = await pool.query(checkHostQuery19, [cleanHost19]);
 
         if (checkHostRes19.rows[0].exists19) {
           // host already has a template -> no second entry
@@ -1251,11 +1253,11 @@ app.post('/storetmp', async (req, res) => {
         }
 
         const insertTmpQuery19 = `insert into tbl_templates (host, tmp_style, r_id) values ($1, $2, $3)`;
-        const insertTmpRes19 = await pool.query(insertTmpQuery19, [host19, theme19, r_id19]);
+        const insertTmpRes19 = await pool.query(insertTmpQuery19, [cleanHost19, theme19, r_id19]);
 
         if (insertTmpRes19.rowCount > 0) {
           res.status(201).json({
-            message: `Saved template to ${host19} given successfully`,
+            message: `Saved template to ${cleanHost19} given successfully`,
             type: 'success'
           });
         } else {
@@ -1304,11 +1306,14 @@ app.post('/storetmp', async (req, res) => {
 
 //setup Project
 app.post('/setupProject', async (req, res) => {
+
   const {storeKey, aiKey, host, botName, botDesc, OrgName,isOpnRt,agmodel,islegacy } = req.body;
 
 const enc_storeKey = cryptr.encrypt(storeKey.toString());
 const enc_aiKey = cryptr.encrypt(aiKey.toString());
 const uuidCookie2 = req.cookies.sid;
+const cleanHost = normalizeUrl(host);
+
 
 if(!uuidCookie2)
 {
@@ -1382,7 +1387,7 @@ if(setupQueryRes.command === 'CREATE')
 try{
  //console.log(userName)
 const insertProjectquery = `insert into "${userName}" (uuid,aikey,storekey,botname,botdesc,orgname,host,is_openrouter,agmodel,is_leagacy,r_id) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`;
-const insertProjectqueryRes = await pool.query(insertProjectquery,[hashUuid2,enc_aiKey,enc_storeKey,botName,botDesc,OrgName,host,isOpnRt,agmodel,islegacy,rid]);
+const insertProjectqueryRes = await pool.query(insertProjectquery,[hashUuid2,enc_aiKey,enc_storeKey,botName,botDesc,OrgName,cleanHost,isOpnRt,agmodel,islegacy,rid]);
 
 if(insertProjectqueryRes.rowCount === 1)
 {
@@ -1407,7 +1412,7 @@ catch(err)
   res.status(500).json({
     message:'error occured in database',
     type:'error',
-   error:err
+   //error:err
     
   })
 }
@@ -1449,7 +1454,7 @@ try{
 
 const insertProjectquery1 = `insert into "${userName}" (uuid, aikey, storekey, botname, botdesc, orgname,host,is_openRouter,agmodel,is_leagacy,r_id) 
   values ($1, $2, $3, $4, $5, $6, $7,$8,$9,$10,$11)`;
-const insertProjectqueryRes1 = await pool.query(insertProjectquery1,[hashUuid2,enc_aiKey,enc_storeKey,botName,botDesc,OrgName,host,isOpnRt,agmodel,islegacy,rid]);
+const insertProjectqueryRes1 = await pool.query(insertProjectquery1,[hashUuid2,enc_aiKey,enc_storeKey,botName,botDesc,OrgName,cleanHost,isOpnRt,agmodel,islegacy,rid]);
 
 
 if(insertProjectqueryRes1.rowCount === 1)
@@ -1475,12 +1480,12 @@ catch(err)
   //rn im getting this one
   res.status(500).json({
     message:'error occured in database', 
-error:{
-  error:err.message,
-  column:err.column,
-  table:err.table,
+//error:{
+//  error:err.message,
+//  column:err.column,
+//  table:err.table,
 
-},
+//},
     type:'error'
   })
 
