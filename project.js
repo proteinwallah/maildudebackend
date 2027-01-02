@@ -140,11 +140,11 @@ return null
 }
 }
 
-
+//A validation for an correct url
 function checkValidHost(host)
 {
   const hostRegex= /^https:\/\/\S+\.(com|org|in|gov)$/;
-if(hostRegex.test(host))
+if(hostRegex.test(host.toLowerCase()))
 {
   return true;
 }
@@ -152,6 +152,40 @@ else {
   return false;
 }
 
+}
+
+//Checking wether a link is document or not ScrapeBook Utility
+function isValidPage(host,orign)
+{
+const pCheckUrl = new URL(host);
+const pRegex = /\.(mp4|avi|mov|mkv|wmv|flv|webm|3gp|3g2|mpg|mpeg|mpe|m2v|m4v|vob|ts|m2ts|mts|rm|rmvb|swf|asf|asx|f4v|f4p|f4a|f4b|ogv|ogg|mng|qt|yuv|mxf|roq|nsv|mod|dem|it|xm|srt|sub|idx|ass|ssa|vtt|h264|h265|hevc|m2t|dv|dvr|amv|m4a|m4p|m4b|m4r|jpg|jpeg|png|gif|bmp|tif|tiff|webp|svg|ico|heic|heif|avif|psd|raw|cr2|nef|dng|arw|orf|rw2|sr2|raf|kdc|mrw|pef|x3f|iiq|dcr|pspimage|tga|dds|thm|yuv|pnm|ppm|pgm|pbm|xpm|xbm|pcx|jfif|jp2|jpx|j2k|jng|apng|jxr|hdr|exr|icns|cur|wdp|dpx|ai|doc|docx|docm|dot|dotx|dotm|xls|xlsx|xlsm|xlt|xltm|xltx|xlsb|ppt|pptx|pptm|pot|potx|potm|sld|sldx|sldm|pdf|odt|ods|odp|ott|otg|oth|fods|rtf|txt|md|tex|wpd|wps|eps|ps|epub|mobi|azw|azw3|fb2|djvu|xps|csv|tsv|xml|json|rst|org|adoc|abw|sxw|sxc|sxd|sxi|stw|std)$/;
+
+
+
+if(!pRegex.test(host.toLowerCase()) && pCheckUrl.origin.toLowerCase() === origin.toLowerCase())
+{
+  return true;
+}
+
+else{
+  return false;
+}
+
+}
+
+//Bad Response from Page
+
+function isBadResponse(resp)
+{
+if(!resp) return true;
+if(!resp.ok()) return true;
+const h = resp.headers();
+  const type = (h['content-type'] || '').toLowerCase();
+  if(!/^(text\/html|application\/xhtml\+xml)/.test(type)) return true;
+   if ((h['content-disposition'] || '').toLowerCase().includes('attachment')) return true;   // forced download
+   //------------Size check not required for small base--------------------- 
+   //if (Number(h['content-length']) > 5 * 1024 * 1024) return true; 
+   return false;
 }
 
 
@@ -1813,6 +1847,14 @@ res.status(500).json({
 app.post('/scrapeBook', async (req, res) => {
   const { url22 , botname22 } = req.body;
 
+if(!checkValidHost(url22))
+{
+  return res.status(201).json({
+    message:'this host is invalid',
+    type:'error'
+  })
+}
+
   const uuidCookie22 = req.cookies.sid;
 
   if(!uuidCookie22)
@@ -1864,11 +1906,15 @@ redisNbClient.on("error", (err) => console.error("Redis Error:", err));
         //Makr current url as visited once its done
         visitedLinks22.add(currentUrl22);
 
+//Skip the link on external links and unecessary document and social info links;
+if(!isValidPage(currentUrl22,baseOrigin22)) continue;
+
         const page22 = await browser22.newPage();
         page22.setDefaultNavigationTimeout(60000);
+       
         try {
-          await page22.goto(currentUrl22, { waitUntil: 'networkidle2', timeout: 60000 });
-
+       const response22 = await page22.goto(currentUrl22, { waitUntil: 'networkidle2', timeout: 60000 });
+if(isBadResponse(response22)) continue; //Skip the bad response with invalid headers and forced downloads.
           const title22 = await page22.title();
 
           const text22 = await page22.evaluate(() => document.body.innerText.trim());
