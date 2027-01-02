@@ -162,7 +162,7 @@ const pRegex = /\.(mp4|avi|mov|mkv|wmv|flv|webm|3gp|3g2|mpg|mpeg|mpe|m2v|m4v|vob
 
 
 
-if(!pRegex.test(host.toLowerCase()) && pCheckUrl.origin.toLowerCase() === origin.toLowerCase())
+if(!pRegex.test(host.toLowerCase()) && pCheckUrl.origin.toLowerCase() === orign.toLowerCase())
 {
   return true;
 }
@@ -1914,7 +1914,8 @@ if(!isValidPage(currentUrl22,baseOrigin22)) continue;
        
         try {
        const response22 = await page22.goto(currentUrl22, { waitUntil: 'networkidle2', timeout: 60000 });
-if(isBadResponse(response22)) continue; //Skip the bad response with invalid headers and forced downloads.
+
+       if(isBadResponse(response22)) continue; //Skip the bad response with invalid headers and forced downloads.
           const title22 = await page22.title();
 
           const text22 = await page22.evaluate(() => document.body.innerText.trim());
