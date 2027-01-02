@@ -20,6 +20,7 @@ const { OpenRouter } = require('@openrouter/sdk');
 const { callModel, tool ,fromChatMessages } = require('@openrouter/agent');
 const { z, string } = require('zod');
 const { type } = require('os');
+const { error } = require('console');
 
 //For widgets
 app.set('trust proxy', 1);
@@ -138,6 +139,21 @@ catch
 return null
 }
 }
+
+
+function checkValidHost(host)
+{
+  const hostRegex= /^https:\/\/\S+\.(com|org|in|gov)$/;
+if(hostRegex.test(host))
+{
+  return true;
+}
+else {
+  return false;
+}
+
+}
+
 
 
 //Main Agent api 
@@ -1227,6 +1243,14 @@ app.post('/storetmp', async (req, res) => {
 //const cleanHost19 = normalizeUrl(host19);
 //const cleanDomain19 = getDomain(cleanHost19);
 
+if(!checkValidHost(host19))
+{
+  return res.status(201).json({
+    message:'Invalid Host detected',
+    type:'error',
+  })
+}
+
   if (!uuidCookie19) {
     res.status(201).json({
       message: 'Login is Required',
@@ -1325,11 +1349,21 @@ app.post('/setupProject', async (req, res) => {
 
   const {storeKey, aiKey, host, botName, botDesc, OrgName,isOpnRt,agmodel,islegacy } = req.body;
 
+if(!checkValidHost(host))
+{
+  return res.status(201).json({
+    message:'This is not a valid host',
+    type:'error',
+  })
+}
+
+
 const enc_storeKey = cryptr.encrypt(storeKey.toString());
 const enc_aiKey = cryptr.encrypt(aiKey.toString());
 const uuidCookie2 = req.cookies.sid;
 const cleanHost = normalizeUrl(host);
 const cleanDomain = getDomain(cleanHost);
+
 
 
 if(!uuidCookie2)
