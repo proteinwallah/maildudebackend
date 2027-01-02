@@ -1243,13 +1243,7 @@ app.post('/storetmp', async (req, res) => {
 //const cleanHost19 = normalizeUrl(host19);
 //const cleanDomain19 = getDomain(cleanHost19);
 
-if(!checkValidHost(host19))
-{
-  return res.status(201).json({
-    message:'Invalid Host detected',
-    type:'error',
-  })
-}
+
 
   if (!uuidCookie19) {
     res.status(201).json({
